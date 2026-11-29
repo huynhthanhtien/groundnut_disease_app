@@ -36,7 +36,7 @@ class OnboardingScreen extends StatelessWidget {
                         style: TextStyle(fontSize: 28, fontWeight: FontWeight.w700, letterSpacing: -0.4, color: AppColors.ink)),
                     const SizedBox(height: 8),
                     Text(
-                      'Chụp ảnh lá hoặc quả lạc, app sẽ gợi ý bệnh có thể gặp và cách xử lý. App chạy hoàn toàn trên máy, không cần mạng.',
+                      'Chụp hoặc chọn ảnh lá, gốc hay quả lạc để xem dấu hiệu nghi bệnh. Quét ảnh, tra cứu Cẩm nang và xem Nhật ký đều dùng được ngoại tuyến.',
                       style: TextStyle(fontSize: 15.5, height: 1.55, color: AppColors.inkAt(0.68)),
                     ),
                     const SizedBox(height: 24),

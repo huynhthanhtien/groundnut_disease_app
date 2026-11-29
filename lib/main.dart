@@ -4,11 +4,12 @@ import 'screens/main_shell.dart';
 import 'screens/onboarding_screen.dart';
 import 'services/app_settings.dart';
 import 'services/history_store.dart';
+import 'services/garden_store.dart';
 import 'theme/app_colors.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Future.wait([AppSettings.instance.load(), HistoryStore.instance.load()]);
+  await Future.wait([AppSettings.instance.load(), HistoryStore.instance.load(), GardenStore.instance.load()]);
   runApp(const GroundnutDiseaseApp());
 }
 

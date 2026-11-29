@@ -13,6 +13,8 @@ class HistoryEntry {
 
   /// Optional free-text note, e.g. which field/plot the photo was taken in.
   final String note;
+  final String? gardenId;
+  final List<String> guidance;
 
   HistoryEntry({
     required this.id,
@@ -22,9 +24,11 @@ class HistoryEntry {
     required this.detections,
     required this.savedAt,
     this.note = '',
+    this.gardenId,
+    this.guidance = const [],
   });
 
-  HistoryEntry copyWith({String? note}) => HistoryEntry(
+  HistoryEntry copyWith({String? note, String? gardenId, bool changeGarden = false}) => HistoryEntry(
         id: id,
         imagePath: imagePath,
         imageWidth: imageWidth,
@@ -32,6 +36,8 @@ class HistoryEntry {
         detections: detections,
         savedAt: savedAt,
         note: note ?? this.note,
+        gardenId: changeGarden ? gardenId : this.gardenId,
+        guidance: guidance,
       );
 
   /// Computed once — the history list filters and redraws often.
@@ -45,6 +51,8 @@ class HistoryEntry {
         'detections': detections.map((d) => d.toJson()).toList(),
         'savedAt': savedAt.toIso8601String(),
         'note': note,
+        'gardenId': gardenId,
+        'guidance': guidance,
       };
 
   factory HistoryEntry.fromJson(Map<String, dynamic> json) => HistoryEntry(
@@ -57,5 +65,7 @@ class HistoryEntry {
             .toList(),
         savedAt: DateTime.parse(json['savedAt'] as String),
         note: (json['note'] as String?) ?? '',
+        gardenId: json['gardenId'] as String?,
+        guidance: (json['guidance'] as List?)?.cast<String>() ?? const [],
       );
 }

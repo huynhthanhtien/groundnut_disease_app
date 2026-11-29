@@ -26,37 +26,18 @@ hành để kiểm tra file tải về.
 
 ## Tính năng
 
-- **Quét**: chụp ảnh hoặc chọn từ thư viện → khung vùng bệnh trên ảnh, tên bệnh
-  tiếng Việt, độ tin cậy, mức lan ước tính. Kết quả dưới 50% hiện là
-  "Chưa chắc chắn" kèm mẹo chụp lại. Nếu ảnh có thêm bệnh khác đủ tin cậy
-  (vd. gỉ sắt cùng đốm lá), mục "Cũng phát hiện trên ảnh" liệt kê và dẫn sang
-  cách xử lý từng bệnh.
-- **Bệnh hại**: thư viện 6 nhóm bệnh model nhận diện được — triệu chứng, dễ nhầm
-  với, điều kiện phát sinh, cần làm ngay, hoạt chất tham khảo, phòng ngừa, khi
-  nào gọi chuyên gia.
-- **Lịch sử**: lưu kết quả (kèm ghi chú ruộng/luống, sửa được sau) trên máy,
-  lọc, tìm theo ghi chú/tên bệnh (gõ không dấu cũng được), vuốt để xóa.
-- Chia sẻ ảnh kết quả có khung bệnh; phóng to ảnh; gọi trạm khuyến nông (số do
-  người dùng nhập).
+- **Quét bệnh AI:** chụp hoặc chọn ảnh, xem trước, kiểm tra độ sáng và độ rõ. Người dùng xác nhận đối tượng là cây đậu phộng trước khi phân tích. Kết quả đủ tin cậy có khung vùng nghi bệnh, độ tin cậy, triệu chứng, tác nhân và hướng xử lý. Ảnh không có phát hiện đủ tin cậy nhận kết quả **Không xác định**.
+- **Cẩm nang ngoại tuyến:** bài viết có ảnh từ tài liệu cung cấp, tìm kiếm không dấu. Chủ đề gồm gieo trồng, 5 giai đoạn chăm sóc, phân bón, tưới tiết kiệm, IPM, thu hoạch và hỏi đáp. Tra cứu 8 nhóm bệnh, gồm lở cổ rễ/chết cây con và héo xanh vi khuẩn.
+- **Nhật ký vườn:** nhiều hồ sơ thửa ruộng. Tự lưu ảnh và kết quả vào vườn đang theo dõi. Lượt quét cũ hoặc chưa chọn vườn có thể gán lại. Có ghi chép chăm sóc, tìm kiếm và so sánh hai ảnh.
+- **Trợ lý cây lạc:** trả lời ngoại tuyến bằng nội dung cẩm nang và ngữ cảnh vườn đang chọn. Hỏi bằng ảnh dùng luồng quét trên máy.
+- **Tiện ích:** góc chăm sóc hôm nay, lịch mùa vụ, thư viện ảnh, thống kê và lịch nhắc trong app. Mục diễn đàn mở cổng Khuyến nông Quốc gia. Dự báo 3 ngày từ [Open-Meteo](https://open-meteo.com/en/docs) cần mạng và địa điểm do người dùng chọn.
 
 ## Cấu trúc
 
-```
-lib/
-  data/disease_info.dart      Nội dung bệnh (tiếng Việt) + mẹo chụp + miễn trừ
-  services/
-    yolo_model_service.dart   Tải model, chạy suy luận trên isolate nền
-    image_preprocessor.dart   Letterbox 640x640 → Float32List NCHW
-    yolo_postprocess.dart     Giải mã output [1, 10, 8400] + NMS
-    scan_analysis.dart        Kết quả chính, ngưỡng tin cậy, độ phủ, mức lan
-    history_store.dart        Lịch sử lưu ở <documents>/history (JSON + ảnh)
-    app_settings.dart         Onboarding, số trạm khuyến nông
-  screens/                    main_shell (3 tab), home, result, disease_detail,
-                              disease_library, history, onboarding
-  utils/box_mapping.dart      Đổi toạ độ khung ảnh → widget (BoxFit.cover/contain)
-  utils/text_search.dart      Tìm kiếm bỏ dấu tiếng Việt
-assets/models/                best_fp32.tflite, labels.txt
-```
+- `lib/data/` chứa nội dung bệnh và bài viết cẩm nang.
+- `lib/services/` chứa nhận diện, kiểm tra ảnh, lưu vườn và lượt quét, tra cứu ngoại tuyến và dự báo.
+- `assets/handbook/` chứa ảnh minh họa. Nguồn nằm trong từng bài hoặc hồ sơ bệnh.
+- `assets/models/` chứa mô hình YOLOv8 TFLite và thứ tự nhãn.
 
 Model được huấn luyện/xuất trong repo `android_Computer-vision`
 (`scripts/export.py`). Thứ tự nhãn trong `labels.txt` phải khớp với model.
@@ -130,17 +111,9 @@ storeFile=release.jks
 Sau này nếu đưa lên Google Play, dùng đúng khóa này (hoặc bật Play App Signing)
 và build `flutter build appbundle --release`.
 
-## Nội dung cần duyệt
+## Nội dung cần xác nhận
 
-Toàn bộ nội dung trong `lib/data/disease_info.dart` là bản nháp tham khảo, **chưa
-được chuyên gia BVTV duyệt**. Khi duyệt xong, đặt `kContentReviewed = true` và cập
-nhật `kContentUpdated` — banner "Nội dung đang chờ chuyên gia duyệt" sẽ tự ẩn.
-Thuốc chỉ ghi theo hoạt chất; cần đối chiếu với danh mục thuốc BVTV được phép sử
-dụng tại Việt Nam hiện hành.
-
-## Giới hạn đã biết
-
-- "Mức lan" là ước tính từ số vùng và diện tích khung (model không phân đoạn vết
-  bệnh), ngưỡng trong `severityFor()` cần hiệu chỉnh với mẫu thực địa.
-- Model chưa có lớp "lá khỏe" và "không phải lá lạc" nên ảnh không liên quan vẫn
-  có thể cho kết quả; ngưỡng "chưa chắc chắn" giúp giảm nhưng không loại bỏ.
+- Cán bộ BVTV cần duyệt nội dung bệnh và xác nhận sản phẩm đăng ký theo cây trồng, đối tượng và nhãn trước khi bật mục hoạt chất trong `lib/data/disease_info.dart`. Tham khảo [danh mục và văn bản sửa đổi của Cục Trồng trọt và Bảo vệ thực vật](https://ppd.gov.vn/he-thong-van-ban-318.html).
+- Cần bản thống nhất của bảng Mini-pan. Bảng quy trình ghi mức tụt nước bằng mm, đoạn vận hành ghi cm, và tài liệu tập huấn trình bày theo vạch thước riêng. Lịch Hè Thu ghi tháng 3–4 trong quy trình và tháng 4–5 trong tài liệu tập huấn trên đất chuyển đổi.
+- Mô hình hiện có 6 lớp bệnh. Muốn triển khai MobileNetV3, tự xác minh cây đậu phộng, nhận diện cây khỏe hoặc quét hai bệnh mới cần mô hình và dữ liệu ảnh gán nhãn tương ứng. Kiểm tra độ rõ dựa trên ảnh và mức lan từ khung phát hiện đều cần hiệu chỉnh thực địa.
+- Trợ lý tra cứu cục bộ. Muốn bổ sung hội thoại sinh tự do cần dịch vụ AI và cách quản lý quyền truy cập. Nhật ký và lịch nhắc nằm trên máy. Cộng đồng đăng bài trong app và nhắc qua thông báo hệ thống là các phần riêng. Open-Meteo dùng gói [phi thương mại](https://open-meteo.com/en/terms).

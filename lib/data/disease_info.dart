@@ -13,7 +13,7 @@ library;
 const bool kContentReviewed = false;
 
 /// Shown as "Cập nhật nội dung" on detail screens.
-const String kContentUpdated = '28/10/2026';
+const String kContentUpdated = '26/11/2026';
 
 enum PlantPart { leaf, pod, stem }
 
@@ -38,7 +38,7 @@ class AdviceStep {
 }
 
 class DiseaseInfo {
-  /// Model class name, as in labels.txt.
+  /// Model class name or a stable id for a reference-only disease.
   final String label;
   final String displayName;
   final String scientificName;
@@ -58,6 +58,8 @@ class DiseaseInfo {
 
   /// Prominent safety warning (e.g. aflatoxin), if any.
   final String? warning;
+  final bool modelSupported;
+  final List<String> photos;
 
   const DiseaseInfo({
     required this.label,
@@ -73,6 +75,8 @@ class DiseaseInfo {
     required this.prevention,
     required this.callExpertWhen,
     this.warning,
+    this.modelSupported = true,
+    this.photos = const [],
   });
 }
 
@@ -85,6 +89,7 @@ const String kPesticideNote =
 const List<DiseaseInfo> kDiseases = [
   DiseaseInfo(
     label: 'Early and Late leaf spot',
+    photos: ['leaf-spot'],
     displayName: 'Đốm lá sớm / đốm lá muộn',
     scientificName: 'Passalora arachidicola, Nothopassalora personata',
     part: PlantPart.leaf,
@@ -111,10 +116,10 @@ const List<DiseaseInfo> kDiseases = [
           'Đi theo đường chéo ruộng, xem lá ở tầng dưới của khoảng 10–20 cây. Ghi lại tỷ lệ lá có đốm để theo dõi.'),
       AdviceStep('Giảm nguồn bệnh',
           'Ngắt bỏ lá bệnh nặng ở tầng dưới (nếu diện tích nhỏ), gom ra khỏi ruộng và tiêu hủy; không vứt lại bờ ruộng.'),
-      AdviceStep('Phun thuốc khi bệnh mới chớm',
-          'Phun sớm hiệu quả hơn nhiều so với khi lá đã rụng. Phun ướt đều cả hai mặt lá, nhất là tầng lá dưới. Nếu thời tiết tiếp tục ẩm, phun nhắc lại sau khoảng 10–14 ngày theo hướng dẫn trên nhãn.'),
-      AdviceStep('Theo dõi sau phun',
-          'Chụp lại cùng vị trí sau 7–10 ngày. Nếu đốm mới vẫn xuất hiện nhiều, đổi sang thuốc khác nhóm hoạt chất.'),
+      AdviceStep('Hỏi cán bộ BVTV khi bệnh lan',
+          'Mang ảnh mặt trên và mặt dưới lá để xác nhận bệnh và lựa chọn cách xử lý phù hợp với ruộng.'),
+      AdviceStep('Theo dõi diễn biến',
+          'Chụp lại cùng vị trí khi thăm ruộng. Nếu đốm mới xuất hiện nhiều, nhờ cán bộ BVTV kiểm tra lại nguyên nhân.'),
     ],
     activeIngredients: [
       'Nhóm bảo vệ (phun phòng / khi chớm bệnh): chlorothalonil, mancozeb',
@@ -136,6 +141,7 @@ const List<DiseaseInfo> kDiseases = [
   ),
   DiseaseInfo(
     label: 'Rust-Leaf',
+    photos: ['rust'],
     displayName: 'Bệnh gỉ sắt',
     scientificName: 'Puccinia arachidis',
     part: PlantPart.leaf,
@@ -159,8 +165,8 @@ const List<DiseaseInfo> kDiseases = [
     steps: [
       AdviceStep('Xác nhận bệnh',
           'Lật mặt dưới lá, tìm mụn bột màu cam/nâu đỏ. Chụp thêm một ảnh mặt dưới lá để app kiểm tra lại.'),
-      AdviceStep('Phun thuốc sớm',
-          'Gỉ sắt lan rất nhanh — nên phun ngay khi thấy những mụn đầu tiên. Phun kỹ mặt dưới lá. Phun nhắc lại theo hướng dẫn trên nhãn nếu trời còn ẩm.'),
+      AdviceStep('Theo dõi mức lan',
+          'Kiểm tra thêm cây ở các luống bên cạnh. Hỏi cán bộ BVTV nếu mụn gỉ tăng nhanh hoặc xuất hiện ở nhiều vị trí.'),
       AdviceStep('Báo cho ruộng bên cạnh',
           'Bào tử bay theo gió, nên báo cho các hộ trồng lạc xung quanh để cùng kiểm tra và xử lý.'),
       AdviceStep('Thu gom tàn dư',
@@ -185,6 +191,7 @@ const List<DiseaseInfo> kDiseases = [
   ),
   DiseaseInfo(
     label: 'black fungus-grondnut',
+    photos: ['collar-rot'],
     displayName: 'Thối cổ rễ (mốc đen)',
     scientificName: 'Aspergillus niger',
     part: PlantPart.stem,
@@ -202,7 +209,7 @@ const List<DiseaseInfo> kDiseases = [
       'Đất có nhiều tàn dư hữu cơ chưa hoai mục; trồng lạc liên tục nhiều vụ.',
     ],
     confusedWith: [
-      'Héo xanh vi khuẩn: cây héo nhưng không có mốc đen ở gốc; cắt ngang thân ngâm vào cốc nước trong thấy dịch vi khuẩn màu trắng đục chảy ra.',
+      'Héo xanh vi khuẩn: cây có thể héo nhanh dù lá còn xanh, bó mạch ở gốc chuyển nâu và thường không có lớp mốc đen.',
       'Thối gốc mốc trắng: ở gốc có sợi nấm trắng và hạch nấm tròn nhỏ như hạt cải.',
     ],
     steps: [
@@ -223,7 +230,7 @@ const List<DiseaseInfo> kDiseases = [
     prevention: [
       'Dùng hạt giống chắc mẩy, không sứt vỏ lụa, không bị mốc; bóc vỏ gần ngày gieo.',
       'Xử lý hạt giống bằng thuốc hoặc chế phẩm sinh học trước khi gieo.',
-      'Gieo đúng độ sâu (khoảng 3–5 cm), đủ ẩm để cây mọc nhanh.',
+      'Gieo đúng độ sâu (tham khảo 2–3 cm), đủ ẩm để cây mọc nhanh.',
       'Bón phân chuồng đã hoai mục, ủ cùng Trichoderma.',
       'Luân canh với lúa nước — ngập nước giúp giảm nguồn nấm trong đất.',
     ],
@@ -272,7 +279,7 @@ const List<DiseaseInfo> kDiseases = [
       'Ngoài đồng: có thể dùng chế phẩm Trichoderma bón vào đất để giảm nguồn nấm cho vụ sau.',
     ],
     prevention: [
-      'Thu hoạch đúng lúc (khi khoảng 70–80% quả có vỏ cứng, mặt trong vỏ có vân sẫm), tránh để quá chín.',
+      'Thu hoạch đúng lúc (khi khoảng 80–85% quả đã già, có vỏ cứng, mặt trong vỏ có vân sẫm), tránh để quá chín.',
       'Nhổ, tuốt nhẹ tay để không làm nứt vỏ quả.',
       'Phơi ngay trong ngày thu hoạch, không để đống ẩm qua đêm.',
       'Bón vôi hoặc thạch cao giai đoạn ra hoa để vỏ quả chắc, ít nứt.',
@@ -348,7 +355,7 @@ const List<DiseaseInfo> kDiseases = [
     ],
     confusedWith: [
       'Đốm lá sớm / muộn, gỉ sắt, cháy lá, đốm lá do thiếu dinh dưỡng hoặc cháy do thuốc.',
-      'Hãy mở mục "Bệnh hại" trong app để so sánh triệu chứng.',
+      'Hãy mở mục "Cẩm nang" trong app để so sánh triệu chứng.',
     ],
     steps: [
       AdviceStep('Chụp lại rõ hơn',
@@ -371,6 +378,56 @@ const List<DiseaseInfo> kDiseases = [
     callExpertWhen: [
       'Bệnh lan nhanh hoặc không giống bệnh nào trong danh sách.',
     ],
+  ),
+  DiseaseInfo(
+    label: 'damping-off',
+    displayName: 'Lở cổ rễ / chết cây con',
+    scientificName: 'Rhizoctonia, Fusarium, Pythium, Phytophthora',
+    modelSupported: false,
+    photos: ['damping-off'],
+    part: PlantPart.stem,
+    summary: 'Cây non mọc thưa hoặc đổ gục vì cổ rễ bị thâm, mềm và thắt lại sát mặt đất.',
+    symptoms: [
+      'Hạt hoặc mầm có thể thối trước khi mọc, để lại khoảng trống trên hàng gieo.',
+      'Cổ rễ cây đã mọc có vết nâu hoặc úng nước, bị thắt lại. Cây héo rồi đổ sát mặt đất.',
+    ],
+    conditions: ['Thường gặp ở các luống ẩm kéo dài, thoát nước kém hoặc gieo quá sâu.'],
+    confusedWith: [
+      'Sâu xám cắn ngang gốc thường để lại vết đứt rõ.',
+      'Mốc đen có lớp bột đen ở cổ rễ. Mốc trắng có lớp tơ trắng, đôi khi thấy hạch nấm nhỏ.',
+    ],
+    steps: [
+      AdviceStep('Kiểm tra cây non', 'Quan sát cổ rễ và xem bệnh tập trung ở chỗ trũng hay lan dọc hàng gieo.'),
+      AdviceStep('Khơi rãnh thoát nước', 'Giảm tưới khi đất còn ướt, thu gom cây bệnh và tránh chuyển đất từ ổ bệnh sang luống khỏe.'),
+    ],
+    activeIngredients: [],
+    prevention: ['Lên luống thoát nước, gieo hạt khỏe ở độ sâu phù hợp và luân canh theo khuyến cáo địa phương.'],
+    callExpertWhen: ['Nhiều cây đổ gục, ổ bệnh tiếp tục mở rộng hoặc cây trồng dặm vẫn chết.'],
+  ),
+  DiseaseInfo(
+    label: 'bacterial-wilt',
+    displayName: 'Héo xanh vi khuẩn',
+    scientificName: 'Ralstonia solanacearum',
+    modelSupported: false,
+    photos: ['wilt-field', 'wilt-roots', 'wilt-sample'],
+    part: PlantPart.stem,
+    summary: 'Cây héo rũ nhanh trong khi lá vẫn xanh. Đất nóng ẩm và đọng nước làm tăng nguy cơ.',
+    symptoms: [
+      'Cây héo đột ngột, ban đầu lá còn xanh, có thể xuất hiện thành cụm.',
+      'Bó mạch ở đoạn thân gần gốc có thể nâu sẫm. Cần cán bộ chuyên môn xác nhận tác nhân.',
+    ],
+    conditions: ['Đất ấm ẩm, thoát nước kém. Vi khuẩn có thể vào rễ qua vết thương.'],
+    confusedWith: [
+      'Héo do thiếu nước thường nhẹ đi khi đất đủ ẩm.',
+      'Héo rũ do nấm thường kèm vết thối gốc rõ, mốc đen hoặc tơ nấm trắng.',
+    ],
+    steps: [
+      AdviceStep('Đánh dấu cây héo', 'Ghi lại vị trí, chụp cả cây và vùng gốc để cán bộ khuyến nông kiểm tra.'),
+      AdviceStep('Hạn chế lây sang luống khỏe', 'Khơi thoát nước, vệ sinh dụng cụ sau khi làm ở ổ bệnh và xử lý cây bệnh theo hướng dẫn địa phương.'),
+    ],
+    activeIngredients: [],
+    prevention: ['Luân canh với cây phù hợp như lúa nước theo điều kiện ruộng. Dùng giống khỏe và giữ rãnh thông thoáng.'],
+    callExpertWhen: ['Cây héo nhanh thành ổ hoặc hiện tượng lặp lại trên cùng thửa ruộng.'],
   ),
 ];
 

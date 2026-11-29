@@ -12,11 +12,13 @@ import '../data/disease_info.dart';
 import '../models/detection.dart';
 import '../models/history_entry.dart';
 import '../services/history_store.dart';
+import '../services/garden_store.dart';
 import '../services/scan_analysis.dart';
 import '../theme/app_colors.dart';
 import '../widgets/bounding_box_overlay.dart';
 import '../widgets/common.dart';
 import 'disease_detail_screen.dart';
+import 'garden_screens.dart';
 
 class ResultScreen extends StatefulWidget {
   final Uint8List imageBytes;
@@ -24,9 +26,9 @@ class ResultScreen extends StatefulWidget {
   final int imageHeight;
   final List<Detection> detections;
 
-  /// Set when opened from the history list — hides "LƯU" (it's already
-  /// saved) and offers delete instead.
   final HistoryEntry? savedEntry;
+  final String? gardenId;
+  final bool fromScan;
 
   const ResultScreen({
     super.key,
@@ -35,6 +37,8 @@ class ResultScreen extends StatefulWidget {
     required this.imageHeight,
     required this.detections,
     this.savedEntry,
+    this.gardenId,
+    this.fromScan = false,
   });
 
   @override
@@ -45,11 +49,14 @@ class _ResultScreenState extends State<ResultScreen> {
   final GlobalKey _photoKey = GlobalKey();
   late HistoryEntry? _saved = widget.savedEntry;
   late final ScanAnalysis _analysis = ScanAnalysis.of(widget.detections, widget.imageWidth, widget.imageHeight);
+  late final List<Detection> _shownDetections = widget.detections
+      .where((detection) => detection.confidence >= kConfidentThreshold)
+      .toList();
   int? _highlighted;
   bool _busy = false;
 
   Future<void> _save() async {
-    final String? note = await _askNote();
+    final String? note = widget.fromScan ? '' : await _askNote();
     if (note == null || !mounted) return;
     setState(() => _busy = true);
     try {
@@ -59,10 +66,11 @@ class _ResultScreenState extends State<ResultScreen> {
         imageHeight: widget.imageHeight,
         detections: widget.detections,
         note: note,
+        gardenId: widget.gardenId,
       );
       if (!mounted) return;
       setState(() => _saved = entry);
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Đã lưu vào lịch sử')));
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Đã lưu vào nhật ký')));
     } catch (e) {
       debugPrint('Save failed: $e');
       if (mounted) {
@@ -91,13 +99,14 @@ class _ResultScreenState extends State<ResultScreen> {
 
   /// Returns the note (possibly empty), or null if the user cancelled.
   Future<String?> _askNote({String initial = '', String title = 'Lưu kết quả'}) {
-    final TextEditingController controller = TextEditingController(text: initial);
+    var text = initial;
     return showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
         title: Text(title),
-        content: TextField(
-          controller: controller,
+        content: TextFormField(
+          initialValue: initial,
+          onChanged: (value) => text = value,
           autofocus: true,
           textCapitalization: TextCapitalization.sentences,
           decoration: const InputDecoration(
@@ -107,10 +116,46 @@ class _ResultScreenState extends State<ResultScreen> {
         ),
         actions: [
           TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Hủy')),
-          FilledButton(onPressed: () => Navigator.of(context).pop(controller.text), child: const Text('Lưu')),
+          FilledButton(onPressed: () => Navigator.of(context).pop(text), child: const Text('Lưu')),
         ],
       ),
     );
+  }
+
+  Future<void> _assignGarden(HistoryEntry entry) async {
+    final gardens = GardenStore.instance.gardens;
+    final id = await showDialog<String>(
+      context: context,
+      builder: (context) => SimpleDialog(
+        title: const Text('Chọn vườn cho lượt quét'),
+        children: [
+          SimpleDialogOption(
+            onPressed: () => Navigator.pop(context, ''),
+            child: const Text('Chưa gán vườn'),
+          ),
+          for (final garden in gardens)
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(context, garden.id),
+              child: Text(garden.name),
+            ),
+        ],
+      ),
+    );
+    if (id == null || !mounted) return;
+    try {
+      await HistoryStore.instance.moveToGarden(entry.id, id.isEmpty ? null : id);
+      if (mounted) setState(() => _saved = HistoryStore.instance.byId(entry.id));
+    } catch (_) {
+      if (mounted) showGardenError(context);
+    }
+  }
+
+  void _close() {
+    if (widget.fromScan) {
+      Navigator.of(context).pop<HistoryEntry>(_saved);
+    } else {
+      Navigator.of(context).pop();
+    }
   }
 
   Future<void> _delete() async {
@@ -128,8 +173,17 @@ class _ResultScreenState extends State<ResultScreen> {
       ),
     );
     if (ok != true) return;
-    await HistoryStore.instance.delete(entry.id);
-    if (mounted) Navigator.of(context).pop();
+    if (!mounted) return;
+    setState(() => _busy = true);
+    try {
+      await HistoryStore.instance.delete(entry.id);
+      if (mounted) Navigator.of(context).pop();
+    } catch (_) {
+      if (mounted) {
+        setState(() => _busy = false);
+        showGardenError(context);
+      }
+    }
   }
 
   Future<void> _share() async {
@@ -159,11 +213,10 @@ class _ResultScreenState extends State<ResultScreen> {
     sb.write(' (${when.day}/${when.month}/${when.year})');
     if (_saved != null && _saved!.note.isNotEmpty) sb.write(' — ${_saved!.note}');
     sb.writeln();
-    if (primary == null) {
-      sb.writeln('Không phát hiện dấu hiệu bệnh.');
+    if (!_analysis.isConfident || primary == null) {
+      sb.writeln('Không xác định được tình trạng cây từ ảnh này.');
     } else {
-      sb.writeln('${_analysis.isConfident ? 'Gợi ý' : 'Có thể là (chưa chắc chắn)'}: '
-          '${displayNameFor(primary.className)} — độ tin cậy ${(primary.confidence * 100).toStringAsFixed(0)}%');
+      sb.writeln('Gợi ý ${displayNameFor(primary.className)} · độ tin cậy ${(primary.confidence * 100).toStringAsFixed(0)}%');
       sb.writeln('Phát hiện ${_analysis.primaryRegions.length} vùng nghi bệnh.');
       for (final Detection d in _analysis.otherConfident) {
         sb.writeln('Cũng phát hiện: ${displayNameFor(d.className)} — ${(d.confidence * 100).toStringAsFixed(0)}%');
@@ -179,7 +232,7 @@ class _ResultScreenState extends State<ResultScreen> {
         imageBytes: widget.imageBytes,
         imageWidth: widget.imageWidth,
         imageHeight: widget.imageHeight,
-        detections: widget.detections,
+        detections: _shownDetections,
       ),
     ));
   }
@@ -187,7 +240,8 @@ class _ResultScreenState extends State<ResultScreen> {
   @override
   Widget build(BuildContext context) {
     final Detection? primary = _analysis.primary;
-    final DiseaseInfo? info = primary == null ? null : diseaseInfoFor(primary.className);
+    final DiseaseInfo? info = _analysis.isConfident && primary != null ? diseaseInfoFor(primary.className) : null;
+    final saved = _saved;
 
     return Scaffold(
       body: SafeArea(
@@ -202,30 +256,33 @@ class _ResultScreenState extends State<ResultScreen> {
                     imageBytes: widget.imageBytes,
                     imageWidth: widget.imageWidth,
                     imageHeight: widget.imageHeight,
-                    detections: widget.detections,
+                    detections: _shownDetections,
                     highlighted: _highlighted,
-                    onBack: () => Navigator.of(context).pop(),
+                    onBack: _close,
                     onShare: _busy ? null : _share,
                     onZoom: _openZoom,
                   ),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
-                    child: primary == null
-                        ? const _NoDetectionBody()
-                        : _analysis.isConfident
-                            ? _DiagnosisBody(analysis: _analysis, info: info)
-                            : _UncertainBody(primary: primary),
+                    child: _analysis.isConfident
+                        ? _DiagnosisBody(analysis: _analysis, info: info)
+                        : _UnknownBody(confidence: primary?.confidence),
                   ),
-                  if (widget.detections.isNotEmpty)
+                  if (_shownDetections.isNotEmpty)
                     Padding(
                       padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
                       child: _DetectionList(
-                        detections: widget.detections,
+                        detections: _shownDetections,
                         highlighted: _highlighted,
                         onTap: (i) => setState(() => _highlighted = _highlighted == i ? null : i),
                       ),
                     ),
-                  if (_saved != null)
+                  if (widget.fromScan && saved == null)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 20),
+                      child: Text('Chưa lưu được vào nhật ký. Bấm Lưu lại để thử lại.'),
+                    ),
+                  if (saved != null) ...[
                     Padding(
                       padding: const EdgeInsets.fromLTRB(20, 0, 8, 16),
                       child: Row(
@@ -245,6 +302,22 @@ class _ResultScreenState extends State<ResultScreen> {
                         ],
                       ),
                     ),
+                    ListTile(
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 20),
+                      leading: const Icon(Icons.grass),
+                      title: Text(GardenStore.instance.byId(saved.gardenId)?.name ?? 'Chưa gán vườn'),
+                      subtitle: Text('Quét lúc ${TimeOfDay.fromDateTime(saved.savedAt).format(context)} · ${gardenDate(saved.savedAt)}'),
+                      trailing: GardenStore.instance.gardens.isEmpty ? null : const Icon(Icons.edit_outlined),
+                      onTap: _busy || GardenStore.instance.gardens.isEmpty ? null : () => _assignGarden(saved),
+                    ),
+                    if (saved.guidance.isNotEmpty)
+                      ExpansionTile(
+                        title: const Text('Hướng dẫn đã lưu'),
+                        tilePadding: const EdgeInsets.symmetric(horizontal: 20),
+                        childrenPadding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+                        children: [BulletList(saved.guidance)],
+                      ),
+                  ],
                 ],
               ),
             ),
@@ -252,7 +325,7 @@ class _ResultScreenState extends State<ResultScreen> {
               padding: const EdgeInsets.fromLTRB(20, 10, 20, 12),
               child: Row(
                 children: [
-                  if (widget.savedEntry != null)
+                  if (saved != null)
                     OutlinedButton(
                       onPressed: _busy ? null : _delete,
                       style: secondaryButtonStyle(),
@@ -262,7 +335,7 @@ class _ResultScreenState extends State<ResultScreen> {
                     OutlinedButton(
                       onPressed: _saved != null || _busy ? null : _save,
                       style: secondaryButtonStyle(),
-                      child: Text(_saved != null ? 'ĐÃ LƯU' : 'LƯU', style: const TextStyle(fontSize: 12)),
+                      child: Text(widget.fromScan ? 'Lưu lại' : 'Lưu', style: const TextStyle(fontSize: 12)),
                     ),
                   const SizedBox(width: 10),
                   Expanded(
@@ -272,12 +345,12 @@ class _ResultScreenState extends State<ResultScreen> {
                             onPressed: () => Navigator.of(context).push(
                               MaterialPageRoute(builder: (_) => DiseaseDetailScreen(info: info)),
                             ),
-                            child: Text(_analysis.isConfident ? 'Xem cách xử lý' : 'Xem thông tin bệnh này'),
+                            child: const Text('Xem cách xử lý'),
                           )
                         : ElevatedButton(
                             style: primaryButtonStyle(),
-                            onPressed: () => Navigator.of(context).pop(),
-                            child: Text(widget.savedEntry != null ? 'Quay lại' : 'Chụp ảnh khác'),
+                            onPressed: _close,
+                            child: Text(widget.fromScan ? 'Chụp ảnh khác' : 'Quay lại'),
                           ),
                   ),
                 ],
@@ -398,7 +471,7 @@ class _DiagnosisBody extends StatelessWidget {
       children: [
         Row(
           children: [
-            const SectionLabel('Chẩn đoán'),
+            const SectionLabel('Kết quả AI'),
             if (info != null) ...[
               const SizedBox(width: 8),
               Text('· ${info!.part.label}', style: TextStyle(fontSize: 12.5, color: AppColors.inkAt(0.5))),
@@ -459,6 +532,16 @@ class _DiagnosisBody extends StatelessWidget {
         if (info != null) ...[
           const SizedBox(height: 14),
           Text(info!.summary, style: TextStyle(fontSize: 15, height: 1.55, color: AppColors.inkAt(0.78))),
+          const SizedBox(height: 10),
+          const SectionLabel('Dấu hiệu nhận biết'),
+          BulletList(info!.symptoms.take(2).toList()),
+          const SizedBox(height: 10),
+          const SectionLabel('Tác nhân có thể'),
+          Text(info!.scientificName),
+          const SizedBox(height: 10),
+          const SectionLabel('Nên làm trước mắt'),
+          Text(info!.steps.first.body),
+
           if (info!.warning != null) ...[
             const SizedBox(height: 14),
             NoteCard(title: 'Cảnh báo an toàn', body: info!.warning!, icon: Icons.warning_amber_rounded, severe: true),
@@ -524,62 +607,27 @@ class _AlsoFound extends StatelessWidget {
   }
 }
 
-class _UncertainBody extends StatelessWidget {
-  final Detection primary;
+class _UnknownBody extends StatelessWidget {
+  const _UnknownBody({this.confidence});
 
-  const _UncertainBody({required this.primary});
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            const SectionLabel('Kết quả'),
-            const SizedBox(width: 8),
-            StatusChip(kUncertainStyle),
-          ],
-        ),
-        const SizedBox(height: 8),
-        const Text('Chưa chắc chắn',
-            style: TextStyle(fontSize: 26, fontWeight: FontWeight.w700, letterSpacing: -0.4, color: AppColors.ink)),
-        const SizedBox(height: 8),
-        Text.rich(
-          TextSpan(
-            style: TextStyle(fontSize: 15, height: 1.55, color: AppColors.inkAt(0.75)),
-            children: [
-              const TextSpan(text: 'Ảnh có thể có dấu hiệu '),
-              TextSpan(text: displayNameFor(primary.className), style: const TextStyle(fontWeight: FontWeight.w700)),
-              TextSpan(
-                  text: ', nhưng độ tin cậy chỉ ${(primary.confidence * 100).toStringAsFixed(0)}% — '
-                      'chưa đủ để kết luận. Hãy chụp lại theo gợi ý dưới đây.'),
-            ],
-          ),
-        ),
-        const SizedBox(height: 16),
-        const _TipsCard(),
-      ],
-    );
-  }
-}
-
-class _NoDetectionBody extends StatelessWidget {
-  const _NoDetectionBody();
+  final double? confidence;
 
   @override
   Widget build(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const SectionLabel('Kết quả'),
+        const SectionLabel('Kết quả AI'),
         const SizedBox(height: 8),
-        const Text('Không phát hiện bệnh',
-            style: TextStyle(fontSize: 26, fontWeight: FontWeight.w700, letterSpacing: -0.4, color: AppColors.ink)),
+        const Text('Không xác định',
+            style: TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: AppColors.ink)),
         const SizedBox(height: 8),
         Text(
-          'Không thấy dấu hiệu của các bệnh app nhận diện được. Lá có thể khỏe, hoặc ảnh chưa đủ rõ. '
-          'App hiện chỉ nhận diện ${kDiseases.length} nhóm bệnh (xem mục "Bệnh hại") — nếu cây vẫn có biểu hiện lạ, hãy hỏi cán bộ kỹ thuật.',
+          confidence == null
+              ? 'Ảnh chưa cho thấy dấu hiệu đủ rõ trong các nhóm bệnh mô hình đã học. '
+                'Hãy chụp thêm ảnh rõ vùng bất thường hoặc nhờ cán bộ khuyến nông kiểm tra.'
+              : 'Độ tin cậy cao nhất ${(confidence! * 100).round()}%. '
+                'Hãy chụp lại ảnh rõ nét hoặc nhờ cán bộ khuyến nông kiểm tra.',
           style: TextStyle(fontSize: 15, height: 1.55, color: AppColors.inkAt(0.75)),
         ),
         const SizedBox(height: 16),

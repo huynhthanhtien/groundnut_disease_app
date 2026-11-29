@@ -5,6 +5,7 @@ import '../services/app_settings.dart';
 import '../theme/app_colors.dart';
 import '../widgets/common.dart';
 import '../widgets/extension_contact.dart';
+import '../widgets/handbook_photo.dart';
 
 /// Full reference page for one disease: what to do now, how to recognise
 /// it, reference active ingredients, prevention and when to call an expert.
@@ -37,6 +38,19 @@ class DiseaseDetailScreen extends StatelessWidget {
                 icon: Icons.rate_review_outlined,
               ),
             ],
+            if (!info.modelSupported)
+              const Padding(
+                padding: EdgeInsets.only(top: 12),
+                child: Text('Tra cứu triệu chứng và cách xử lý. Mô hình quét hiện tại chưa có nhãn bệnh này.'),
+              ),
+            for (final photo in info.photos)
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(16),
+                  child: SizedBox(height: 170, child: HandbookPhoto(photo, fit: BoxFit.contain)),
+                ),
+              ),
             if (info.warning != null) ...[
               const SizedBox(height: 14),
               NoteCard(title: 'Cảnh báo an toàn', body: info.warning!, icon: Icons.warning_amber_rounded, severe: true),
@@ -49,10 +63,14 @@ class DiseaseDetailScreen extends StatelessWidget {
             BulletList(info.confusedWith),
             const _Section('Điều kiện phát sinh'),
             BulletList(info.conditions),
-            const _Section('Thuốc tham khảo (hoạt chất)'),
-            BulletList(info.activeIngredients),
-            const SizedBox(height: 4),
-            Text(kPesticideNote, style: TextStyle(fontSize: 13.5, height: 1.5, color: AppColors.inkAt(0.55))),
+            if (kContentReviewed && info.activeIngredients.isNotEmpty) ...[
+              const _Section('Thuốc tham khảo (hoạt chất)'),
+              BulletList(info.activeIngredients),
+              const SizedBox(height: 4),
+              Text(kPesticideNote, style: TextStyle(fontSize: 13.5, height: 1.5, color: AppColors.inkAt(0.55))),
+            ],
+            const _Section('Khi cần dùng thuốc BVTV'),
+            const Text('Hỏi cán bộ BVTV về sản phẩm có đăng ký cho cây lạc và đối tượng cần xử lý. Dùng theo nhãn được duyệt.'),
             const _Section('Phòng ngừa cho vụ sau'),
             BulletList(info.prevention),
             const _Section('Khi nào cần gọi chuyên gia'),
@@ -62,6 +80,9 @@ class DiseaseDetailScreen extends StatelessWidget {
             const SizedBox(height: 14),
             const _CallStationButton(),
             const SizedBox(height: 16),
+            if (!info.modelSupported)
+              const Text('Nguồn: DS bệnh cây đậu phộng và tài liệu tập huấn của Trung tâm Dịch vụ Nông nghiệp Tây Sơn.',
+                  textAlign: TextAlign.center),
             Text('Cập nhật nội dung: $kContentUpdated',
                 textAlign: TextAlign.center, style: TextStyle(fontSize: 12.5, color: AppColors.inkAt(0.4))),
           ],

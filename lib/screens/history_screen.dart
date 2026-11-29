@@ -1,18 +1,28 @@
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 
 import '../data/disease_info.dart';
+import '../data/handbook.dart';
+import '../models/garden.dart';
 import '../models/history_entry.dart';
+import '../services/garden_store.dart';
 import '../services/history_store.dart';
 import '../services/scan_analysis.dart';
 import '../theme/app_colors.dart';
 import '../utils/text_search.dart';
-import '../widgets/common.dart';
+import 'garden_screens.dart';
 import 'result_screen.dart';
 
-enum _Filter { all, diseased, severe, thisWeek }
+enum _Filter {
+  all('Tất cả'),
+  diseased('Nghi có bệnh'),
+  severe('Lan nặng'),
+  thisWeek('Tuần này');
+
+  const _Filter(this.label);
+  final String label;
+}
 
 class HistoryScreen extends StatefulWidget {
   const HistoryScreen({super.key});
@@ -22,8 +32,10 @@ class HistoryScreen extends StatefulWidget {
 }
 
 class _HistoryScreenState extends State<HistoryScreen> {
+  final _search = TextEditingController();
   _Filter _filter = _Filter.all;
-  final TextEditingController _search = TextEditingController();
+  bool _comparing = false;
+  final Set<String> _selected = {};
 
   @override
   void dispose() {
@@ -31,48 +43,349 @@ class _HistoryScreenState extends State<HistoryScreen> {
     super.dispose();
   }
 
-  List<HistoryEntry> _apply(List<HistoryEntry> entries) {
-    final String query = _search.text.trim();
-    if (query.isEmpty) return _applyFilter(entries);
-    return _applyFilter(entries).where((e) => matchesQuery(_searchText(e), query)).toList();
+  bool _matches(HistoryEntry entry) {
+    final analysis = entry.analysis;
+    final text = [
+      entry.note,
+      GardenStore.instance.byId(entry.gardenId)?.name ?? 'Chưa gán vườn',
+      if (!analysis.isConfident) 'Không xác định',
+      for (final label in {for (final d in entry.detections) d.className})
+        displayNameFor(label),
+    ].join(' ');
+    return matchesQuery(text, _search.text.trim()) &&
+        switch (_filter) {
+          _Filter.all => true,
+          _Filter.diseased => analysis.isConfident,
+          _Filter.severe =>
+            analysis.isConfident && analysis.severity == Severity.severe,
+          _Filter.thisWeek => entry.savedAt.isAfter(
+            DateTime.now().subtract(const Duration(days: 7)),
+          ),
+        };
   }
 
-  /// What the search box looks at: the note plus every disease name found.
-  String _searchText(HistoryEntry e) => [
-        e.note,
-        for (final String c in {for (final d in e.detections) d.className}) displayNameFor(c),
-      ].join(' ');
-
-  List<HistoryEntry> _applyFilter(List<HistoryEntry> entries) {
-    switch (_filter) {
-      case _Filter.all:
-        return entries;
-      case _Filter.diseased:
-        return entries.where((e) => e.analysis.isConfident).toList();
-      case _Filter.severe:
-        return entries.where((e) {
-          final ScanAnalysis a = e.analysis;
-          return a.isConfident && a.severity == Severity.severe;
-        }).toList();
-      case _Filter.thisWeek:
-        final cutoff = DateTime.now().subtract(const Duration(days: 7));
-        return entries.where((e) => e.savedAt.isAfter(cutoff)).toList();
-    }
-  }
-
-  Future<void> _open(HistoryEntry entry) async {
-    final Uint8List bytes;
+  Future<void> _confirmDelete(HistoryEntry entry) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Xóa lượt quét?'),
+        content: const Text('Ảnh và kết quả này sẽ bị xóa khỏi máy.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Hủy'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Xóa'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
     try {
-      bytes = await File(entry.imagePath).readAsBytes();
+      await HistoryStore.instance.delete(entry.id);
     } catch (_) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Không mở được ảnh đã lưu.')));
-      }
-      return;
+      if (mounted) showGardenError(context);
     }
-    if (!mounted) return;
-    Navigator.of(context).push(
-      MaterialPageRoute(
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final gardens = GardenStore.instance;
+    final history = HistoryStore.instance;
+    return Scaffold(
+      appBar: AppBar(title: const Text('Nhật ký vườn')),
+      body: ListenableBuilder(
+        listenable: Listenable.merge([gardens, history]),
+        builder: (context, _) {
+          final garden = gardens.activeGarden;
+          final entries = history.entries
+              .where((entry) => garden == null || entry.gardenId == garden.id)
+              .toList();
+          final shown = entries.where(_matches).toList();
+          final selected = entries
+              .where((entry) => _selected.contains(entry.id))
+              .toList();
+          return CustomScrollView(
+            slivers: [
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                sliver: SliverList.list(
+                  children: [
+                    _GardenSelector(
+                      garden: garden,
+                      onChanged: () => setState(_selected.clear),
+                    ),
+                    if (garden != null) _ProfileCard(garden: garden),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            'Lịch sử · ${entries.length} lượt',
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                        ),
+                        if (entries.length >= 2 || _comparing)
+                          TextButton.icon(
+                            onPressed: () => setState(() {
+                              _comparing = !_comparing;
+                              _selected.clear();
+                            }),
+                            icon: Icon(
+                              _comparing ? Icons.close : Icons.compare_outlined,
+                            ),
+                            label: Text(_comparing ? 'Hủy' : 'So sánh'),
+                          ),
+                      ],
+                    ),
+                    if (_comparing)
+                      FilledButton(
+                        onPressed: selected.length != 2
+                            ? null
+                            : () => Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => _CompareScreen(
+                                    entries: selected.reversed.toList(),
+                                  ),
+                                ),
+                              ),
+                        child: Text('So sánh ảnh (${selected.length}/2)'),
+                      ),
+                    if (entries.isNotEmpty) ...[
+                      TextField(
+                        controller: _search,
+                        onChanged: (_) => setState(() {}),
+                        decoration: const InputDecoration(
+                          prefixIcon: Icon(Icons.search),
+                          labelText: 'Tìm ghi chú, vườn hoặc tên bệnh',
+                        ),
+                      ),
+                      SizedBox(
+                        height: 52,
+                        child: ListView(
+                          scrollDirection: Axis.horizontal,
+                          children: [
+                            for (final filter in _Filter.values)
+                              Padding(
+                                padding: const EdgeInsets.only(right: 6),
+                                child: ChoiceChip(
+                                  label: Text(filter.label),
+                                  selected: filter == _filter,
+                                  onSelected: (_) =>
+                                      setState(() => _filter = filter),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ],
+                    if (shown.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 20),
+                        child: Text(
+                          entries.isEmpty
+                              ? 'Chưa có lượt quét. Kết quả sẽ được lưu tự động sau khi phân tích.'
+                              : 'Không tìm thấy lượt quét phù hợp.',
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                sliver: SliverList.builder(
+                  itemCount: shown.length,
+                  itemBuilder: (context, index) {
+                    final entry = shown[index];
+                    final checked = _selected.contains(entry.id);
+                    final analysis = entry.analysis;
+                    return ListTile(
+                      leading: ClipRRect(
+                        borderRadius: BorderRadius.circular(10),
+                        child: SizedBox.square(
+                          dimension: 54,
+                          child: _HistoryPhoto(
+                            entry,
+                            fit: BoxFit.cover,
+                            cacheWidth: 150,
+                          ),
+                        ),
+                      ),
+                      title: Text(_resultLabel(entry)),
+                      subtitle: Text(
+                        [
+                          _scanTime(entry.savedAt),
+                          if (analysis.primary != null)
+                            '${(analysis.primary!.confidence * 100).round()}%',
+                          if (garden == null)
+                            gardens.byId(entry.gardenId)?.name ??
+                                'Chưa gán vườn',
+                          if (entry.note.isNotEmpty) entry.note,
+                        ].join(' · '),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      trailing: _comparing
+                          ? Checkbox(
+                              value: checked,
+                              onChanged: checked || selected.length < 2
+                                  ? (_) => _toggle(entry.id)
+                                  : null,
+                            )
+                          : IconButton(
+                              tooltip: 'Xóa lượt quét',
+                              icon: const Icon(Icons.delete_outline),
+                              onPressed: () => _confirmDelete(entry),
+                            ),
+                      onTap: _comparing
+                          ? checked || selected.length < 2
+                                ? () => _toggle(entry.id)
+                                : null
+                          : () => openHistoryScan(context, entry),
+                    );
+                  },
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  void _toggle(String id) => setState(() {
+    if (!_selected.remove(id)) _selected.add(id);
+  });
+}
+
+class _GardenSelector extends StatelessWidget {
+  const _GardenSelector({required this.garden, required this.onChanged});
+
+  final Garden? garden;
+  final VoidCallback onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final store = GardenStore.instance;
+    return Wrap(
+      spacing: 12,
+      runSpacing: 4,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        if (store.gardens.isNotEmpty)
+          DropdownButton<String>(
+            value: garden?.id ?? '',
+            items: [
+              const DropdownMenuItem(value: '', child: Text('Tất cả vườn')),
+              for (final item in store.gardens)
+                DropdownMenuItem(
+                  value: item.id,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 180),
+                    child: Text(item.name, overflow: TextOverflow.ellipsis),
+                  ),
+                ),
+            ],
+            onChanged: (id) async {
+              try {
+                await store.selectGarden(id);
+                if (context.mounted) onChanged();
+              } catch (_) {
+                if (context.mounted) showGardenError(context);
+              }
+            },
+          ),
+        OutlinedButton.icon(
+          onPressed: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const GardenProfileForm()),
+          ),
+          icon: const Icon(Icons.add),
+          label: const Text('Tạo vườn mới'),
+        ),
+      ],
+    );
+  }
+}
+
+class _ProfileCard extends StatelessWidget {
+  const _ProfileCard({required this.garden});
+
+  final Garden garden;
+
+  @override
+  Widget build(BuildContext context) {
+    final days = garden.daysSinceSowing(DateTime.now());
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 8, 10, 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    garden.name,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Sửa hồ sơ',
+                  icon: const Icon(Icons.edit_outlined),
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => GardenProfileForm(garden: garden),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            Text(
+              '${garden.area.toString().replaceFirst(RegExp(r'\.0$'), '')} m² · ${garden.variety} · ${garden.location}',
+            ),
+            Text(
+              'Gieo ${gardenDate(garden.sownAt)} · ${days < 0 ? 'Chưa đến ngày gieo' : '${GrowthStage.at(days).title} (ước tính)'}',
+            ),
+            Wrap(
+              children: [
+                TextButton.icon(
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => GardenActivityScreen(garden: garden),
+                    ),
+                  ),
+                  icon: const Icon(Icons.edit_note),
+                  label: const Text('Ghi chép'),
+                ),
+                TextButton.icon(
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => GardenActivityScreen(
+                        garden: garden,
+                        remindersOnly: true,
+                      ),
+                    ),
+                  ),
+                  icon: const Icon(Icons.notifications_outlined),
+                  label: const Text('Lịch nhắc'),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+Future<void> openHistoryScan(BuildContext context, HistoryEntry entry) async {
+  try {
+    final bytes = await File(entry.imagePath).readAsBytes();
+    if (!context.mounted) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
         builder: (_) => ResultScreen(
           imageBytes: bytes,
           imageWidth: entry.imageWidth,
@@ -82,251 +395,187 @@ class _HistoryScreenState extends State<HistoryScreen> {
         ),
       ),
     );
+  } on FileSystemException {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Không mở được ảnh đã lưu.')),
+      );
+    }
   }
+}
 
-  Future<bool> _confirmDelete() async {
-    final bool? ok = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Xóa khỏi lịch sử?'),
-        content: const Text('Ảnh và kết quả này sẽ bị xóa khỏi máy.'),
-        actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Hủy')),
-          FilledButton(onPressed: () => Navigator.of(context).pop(true), child: const Text('Xóa')),
-        ],
-      ),
-    );
-    return ok == true;
-  }
+String _scanTime(DateTime date) =>
+    '${gardenDate(date)} · ${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}';
+
+String _resultLabel(HistoryEntry entry) => entry.analysis.isConfident
+    ? displayNameFor(entry.analysis.primary!.className)
+    : 'Không xác định';
+
+class _HistoryPhoto extends StatelessWidget {
+  const _HistoryPhoto(this.entry, {this.fit = BoxFit.contain, this.cacheWidth});
+
+  final HistoryEntry entry;
+  final BoxFit fit;
+  final int? cacheWidth;
 
   @override
   Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: HistoryStore.instance,
-      builder: (context, _) {
-        final all = HistoryStore.instance.entries;
-        final shown = _apply(all);
+    return Image.file(
+      File(entry.imagePath),
+      fit: fit,
+      cacheWidth: cacheWidth,
+      errorBuilder: (_, _, _) => const ColoredBox(
+        color: AppColors.surfaceDim,
+        child: Center(child: Icon(Icons.broken_image_outlined)),
+      ),
+    );
+  }
+}
 
-        return Scaffold(
-          body: SafeArea(
-            bottom: false,
-            child: Column(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 4),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text('Lịch sử',
-                          style: TextStyle(fontSize: 26, fontWeight: FontWeight.w700, letterSpacing: -0.4, color: AppColors.ink)),
-                      const SizedBox(height: 3),
-                      Text('${all.length} lượt đã lưu · trên máy này',
-                          style: TextStyle(fontSize: 14, color: AppColors.inkAt(0.55))),
-                      if (all.isNotEmpty) ...[
-                        const SizedBox(height: 12),
-                        TextField(
-                          controller: _search,
-                          onChanged: (_) => setState(() {}),
-                          textInputAction: TextInputAction.search,
-                          decoration: InputDecoration(
-                            hintText: 'Tìm theo ghi chú hoặc tên bệnh',
-                            prefixIcon: const Icon(Icons.search),
-                            suffixIcon: _search.text.isEmpty
-                                ? null
-                                : IconButton(
-                                    tooltip: 'Xóa tìm kiếm',
-                                    icon: const Icon(Icons.close),
-                                    onPressed: () => setState(_search.clear),
-                                  ),
-                            isDense: true,
-                            filled: true,
-                            fillColor: AppColors.surfaceAlt,
-                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+class _CompareScreen extends StatelessWidget {
+  const _CompareScreen({required this.entries});
+
+  final List<HistoryEntry> entries;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('So sánh hai lần quét')),
+      body: ListView(
+        padding: const EdgeInsets.all(12),
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (final entry in entries)
+                Expanded(
+                  child: Card(
+                    clipBehavior: Clip.antiAlias,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        AspectRatio(
+                          aspectRatio: 1,
+                          child: InteractiveViewer(child: _HistoryPhoto(entry)),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.all(10),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(_scanTime(entry.savedAt)),
+                              Text(
+                                _resultLabel(entry),
+                                style: Theme.of(context).textTheme.titleSmall,
+                              ),
+                              if (entry.analysis.primary != null)
+                                Text(
+                                  'Độ tin cậy ${(entry.analysis.primary!.confidence * 100).round()}%',
+                                ),
+                              if (entry.note.isNotEmpty) Text(entry.note),
+                              TextButton(
+                                onPressed: () =>
+                                    openHistoryScan(context, entry),
+                                child: const Text('Mở kết quả'),
+                              ),
+                            ],
                           ),
                         ),
                       ],
-                      const SizedBox(height: 12),
-                      SizedBox(
-                        height: 38,
-                        child: ListView(
-                          scrollDirection: Axis.horizontal,
-                          children: [
-                            _FilterChip(label: 'Tất cả', selected: _filter == _Filter.all, onTap: () => setState(() => _filter = _Filter.all)),
-                            const SizedBox(width: 8),
-                            _FilterChip(label: 'Có bệnh', selected: _filter == _Filter.diseased, onTap: () => setState(() => _filter = _Filter.diseased)),
-                            const SizedBox(width: 8),
-                            _FilterChip(label: 'Lan nặng', selected: _filter == _Filter.severe, onTap: () => setState(() => _filter = _Filter.severe)),
-                            const SizedBox(width: 8),
-                            _FilterChip(label: 'Tuần này', selected: _filter == _Filter.thisWeek, onTap: () => setState(() => _filter = _Filter.thisWeek)),
-                          ],
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
                 ),
-                Expanded(
-                  child: shown.isEmpty
-                      ? Center(
-                          child: Padding(
-                            padding: const EdgeInsets.all(24),
-                            child: Text(
-                              all.isEmpty
-                                  ? 'Chưa có lượt quét nào được lưu.\nBấm "LƯU" trên màn kết quả để thêm vào đây.'
-                                  : _search.text.trim().isNotEmpty
-                                      ? 'Không tìm thấy mục nào cho "${_search.text.trim()}".'
-                                      : 'Không có mục nào khớp bộ lọc.',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(color: AppColors.inkAt(0.5), fontSize: 15, height: 1.5),
-                            ),
-                          ),
-                        )
-                      : ListView.separated(
-                          padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-                          itemCount: shown.length + 1,
-                          separatorBuilder: (context, index) => Divider(height: 1, color: AppColors.inkAt(0.08)),
-                          itemBuilder: (context, index) {
-                            if (index == shown.length) {
-                              return Padding(
-                                padding: const EdgeInsets.only(top: 14),
-                                child: Text('Vuốt sang trái để xóa một mục.',
-                                    textAlign: TextAlign.center, style: TextStyle(fontSize: 12.5, color: AppColors.inkAt(0.4))),
-                              );
-                            }
-                            final entry = shown[index];
-                            return Dismissible(
-                              key: ValueKey(entry.id),
-                              direction: DismissDirection.endToStart,
-                              confirmDismiss: (_) => _confirmDelete(),
-                              onDismissed: (_) => HistoryStore.instance.delete(entry.id),
-                              background: Container(
-                                alignment: Alignment.centerRight,
-                                padding: const EdgeInsets.only(right: 20),
-                                color: AppColors.severeBg,
-                                child: const Icon(Icons.delete_outline, color: AppColors.severeText),
-                              ),
-                              child: _HistoryTile(entry: entry, onTap: () => _open(entry)),
-                            );
-                          },
-                        ),
-                ),
-              ],
+            ],
+          ),
+          const Padding(
+            padding: EdgeInsets.all(8),
+            child: Text(
+              'Kéo phóng to từng ảnh để đối chiếu vết bệnh. Độ tin cậy phụ thuộc vào ảnh chụp.',
             ),
           ),
-        );
-      },
-    );
-  }
-}
-
-class _HistoryTile extends StatelessWidget {
-  final HistoryEntry entry;
-  final VoidCallback onTap;
-
-  const _HistoryTile({required this.entry, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    final ScanAnalysis a = entry.analysis;
-    final String title = !a.hasDetection
-        ? 'Không phát hiện bệnh'
-        : a.isConfident
-            ? displayNameFor(a.primary!.className)
-            : 'Chưa chắc: ${displayNameFor(a.primary!.className)}';
-    final SeverityStyle? chip = !a.hasDetection ? null : (a.isConfident ? styleFor(a.severity) : kUncertainStyle);
-    final List<String> meta = [
-      _formatTime(entry.savedAt),
-      if (a.primary != null) '${(a.primary!.confidence * 100).toStringAsFixed(0)}%',
-    ];
-
-    return InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 12),
-        child: Row(
-          children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(14),
-              child: Image.file(
-                File(entry.imagePath),
-                width: 60,
-                height: 60,
-                fit: BoxFit.cover,
-                cacheWidth: 180,
-                errorBuilder: (context, error, stack) => Container(
-                  width: 60,
-                  height: 60,
-                  color: AppColors.surfaceDim,
-                  child: Icon(Icons.broken_image_outlined, color: AppColors.inkAt(0.4)),
-                ),
-              ),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(title, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600, color: AppColors.ink)),
-                  const SizedBox(height: 3),
-                  Text(meta.join(' · '), style: TextStyle(fontSize: 13.5, color: AppColors.inkAt(0.5))),
-                  if (entry.note.isNotEmpty) ...[
-                    const SizedBox(height: 2),
-                    Text(entry.note,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 13.5, color: AppColors.inkAt(0.65))),
-                  ],
-                ],
-              ),
-            ),
-            if (chip != null) StatusChip(chip),
-          ],
-        ),
+        ],
       ),
     );
   }
 }
 
-String _formatTime(DateTime t) {
-  final now = DateTime.now();
-  final diff = now.difference(t);
-  if (diff.inMinutes < 1) return 'Vừa xong';
-  if (diff.inHours < 1) return '${diff.inMinutes} phút trước';
-  if (diff.inDays < 1) return '${diff.inHours} giờ trước';
-  if (diff.inDays < 7) return '${diff.inDays} ngày trước';
-  return '${t.day}/${t.month}/${t.year}';
-}
+class ScanArchiveScreen extends StatelessWidget {
+  const ScanArchiveScreen({super.key, this.statistics = false});
 
-class _FilterChip extends StatelessWidget {
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  const _FilterChip({required this.label, required this.selected, required this.onTap});
+  final bool statistics;
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
-      selected: selected,
-      button: true,
-      child: GestureDetector(
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          decoration: BoxDecoration(
-            color: selected ? AppColors.ink : Colors.transparent,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: selected ? AppColors.ink : AppColors.inkAt(0.18)),
-          ),
-          alignment: Alignment.center,
-          child: Text(
-            label,
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-              color: selected ? Colors.white : AppColors.ink,
+    final store = HistoryStore.instance;
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(statistics ? 'Thống kê lượt quét' : 'Thư viện ảnh'),
+      ),
+      body: ListenableBuilder(
+        listenable: Listenable.merge([store, GardenStore.instance]),
+        builder: (context, _) {
+          final garden = GardenStore.instance.activeGarden;
+          final entries = store.entries
+              .where((entry) => garden == null || entry.gardenId == garden.id)
+              .toList();
+          final scope = garden?.name ?? 'Tất cả vườn';
+          if (statistics) {
+            final counts = <String, int>{};
+            for (final entry in entries) {
+              counts.update(
+                _resultLabel(entry),
+                (count) => count + 1,
+                ifAbsent: () => 1,
+              );
+            }
+            return ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                ListTile(
+                  title: Text(scope),
+                  subtitle: Text('${entries.length} lượt quét'),
+                ),
+                for (final count in counts.entries)
+                  ListTile(
+                    title: Text(count.key),
+                    trailing: Text('${count.value}'),
+                  ),
+              ],
+            );
+          }
+          if (entries.isEmpty) {
+            return Center(child: Text('$scope chưa có ảnh đã quét.'));
+          }
+          return GridView.builder(
+            padding: const EdgeInsets.all(12),
+            gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+              maxCrossAxisExtent: 180,
+              mainAxisSpacing: 8,
+              crossAxisSpacing: 8,
             ),
-          ),
-        ),
+            itemCount: entries.length,
+            itemBuilder: (context, index) {
+              final entry = entries[index];
+              return ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: GridTile(
+                  footer: GridTileBar(
+                    backgroundColor: Colors.black54,
+                    title: Text(gardenDate(entry.savedAt)),
+                  ),
+                  child: GestureDetector(
+                    onTap: () => openHistoryScan(context, entry),
+                    child: _HistoryPhoto(
+                      entry,
+                      fit: BoxFit.cover,
+                      cacheWidth: 400,
+                    ),
+                  ),
+                ),
+              );
+            },
+          );
+        },
       ),
     );
   }

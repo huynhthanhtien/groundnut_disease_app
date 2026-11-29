@@ -15,15 +15,13 @@ class DiseaseLibraryScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      appBar: AppBar(title: const Text('Bệnh hại cây lạc')),
       body: SafeArea(
         bottom: false,
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
           children: [
-            const Text('Bệnh hại cây lạc',
-                style: TextStyle(fontSize: 26, fontWeight: FontWeight.w700, letterSpacing: -0.4, color: AppColors.ink)),
-            const SizedBox(height: 3),
-            Text('${kDiseases.length} nhóm bệnh app có thể nhận diện',
+            Text('${kDiseases.length} nhóm bệnh để tra cứu · ${kDiseases.where((d) => d.modelSupported).length} nhóm có hỗ trợ quét AI',
                 style: TextStyle(fontSize: 14, color: AppColors.inkAt(0.55))),
             for (final PlantPart part in PlantPart.values) ...[
               const SizedBox(height: 22),
@@ -95,7 +93,7 @@ class _DiseaseTile extends StatelessWidget {
                 children: [
                   Text(info.displayName, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: AppColors.ink)),
                   const SizedBox(height: 3),
-                  Text(info.summary,
+                  Text(info.modelSupported ? info.summary : 'Tra cứu · ${info.summary}',
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(fontSize: 13.5, height: 1.45, color: AppColors.inkAt(0.6))),
