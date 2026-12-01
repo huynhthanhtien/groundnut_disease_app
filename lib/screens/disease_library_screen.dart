@@ -15,7 +15,7 @@ class DiseaseLibraryScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Bệnh hại cây lạc')),
+      appBar: AppBar(title: const Text('Bệnh hại cây đậu phộng')),
       body: SafeArea(
         bottom: false,
         child: ListView(

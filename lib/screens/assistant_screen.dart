@@ -94,7 +94,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('Trợ lý cây lạc')),
+      appBar: AppBar(title: const Text('Trợ lý cây đậu phộng')),
       body: Column(
         children: [
           Expanded(

@@ -135,7 +135,7 @@ void main() {
     await tester.tap(find.text('Tạo vườn mới'));
     await tester.pumpAndSettle();
     final form = find.byType(TextFormField);
-    await tester.enterText(form.at(0), 'Ruộng lạc Tây Sơn');
+    await tester.enterText(form.at(0), 'Ruộng đậu phộng Tây Sơn');
     await tester.enterText(form.at(1), '500');
     await tester.enterText(form.at(2), 'L14');
     await tester.enterText(form.at(3), 'Tây Sơn');
@@ -144,7 +144,7 @@ void main() {
 
     final garden = GardenStore.instance.activeGarden!;
     expect(garden.area, 500);
-    expect(garden.name, 'Ruộng lạc Tây Sơn');
+    expect(garden.name, 'Ruộng đậu phộng Tây Sơn');
     final store = HistoryStore.instance;
     final saved = await tester.runAsync(
       () async => [

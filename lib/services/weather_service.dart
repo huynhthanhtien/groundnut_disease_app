@@ -48,7 +48,7 @@ class GardenWeather {
     if (humidity >= 80) {
       return 'Kiểm tra đốm lá và gỉ sắt ở các chỗ tán rậm, ẩm lâu.';
     }
-    return 'Kiểm tra độ ẩm vùng rễ, nhất là nếu lạc đang ra hoa hoặc đâm tia.';
+    return 'Kiểm tra độ ẩm vùng rễ, nhất là nếu đậu phộng đang ra hoa hoặc đâm tia.';
   }
 
   factory GardenWeather.fromJson(Map<String, dynamic> json) {

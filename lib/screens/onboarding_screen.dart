@@ -32,11 +32,11 @@ class OnboardingScreen extends StatelessWidget {
                       child: const Icon(Icons.eco, color: AppColors.primary, size: 34),
                     ),
                     const SizedBox(height: 16),
-                    const Text('Nhận diện bệnh cây lạc',
+                    const Text('Nhận diện bệnh cây đậu phộng',
                         style: TextStyle(fontSize: 28, fontWeight: FontWeight.w700, letterSpacing: -0.4, color: AppColors.ink)),
                     const SizedBox(height: 8),
                     Text(
-                      'Chụp hoặc chọn ảnh lá, gốc hay quả lạc để xem dấu hiệu nghi bệnh. Quét ảnh, tra cứu Cẩm nang và xem Nhật ký đều dùng được ngoại tuyến.',
+                      'Chụp hoặc chọn ảnh lá, gốc hay quả đậu phộng để xem dấu hiệu nghi bệnh. Quét ảnh, tra cứu Cẩm nang và xem Nhật ký đều dùng được ngoại tuyến.',
                       style: TextStyle(fontSize: 15.5, height: 1.55, color: AppColors.inkAt(0.68)),
                     ),
                     const SizedBox(height: 24),

@@ -1,9 +1,9 @@
-# Bệnh Lạc — nhận diện bệnh cây lạc từ ảnh
+# Bệnh Đậu Phộng — nhận diện bệnh cây đậu phộng từ ảnh
 
 [![CI](https://github.com/huynhthanhtien/groundnut_disease_app/actions/workflows/ci.yml/badge.svg)](https://github.com/huynhthanhtien/groundnut_disease_app/actions/workflows/ci.yml)
 [![Release](https://github.com/huynhthanhtien/groundnut_disease_app/actions/workflows/release.yml/badge.svg)](https://github.com/huynhthanhtien/groundnut_disease_app/actions/workflows/release.yml)
 
-Ứng dụng Flutter (Android) chụp/chọn ảnh lá hoặc quả lạc, nhận diện bệnh bằng
+Ứng dụng Flutter (Android) chụp/chọn ảnh lá hoặc quả đậu phộng, nhận diện bệnh bằng
 mô hình YOLOv8 xuất sang TFLite (chạy hoàn toàn trên máy, không cần mạng), và
 đưa ra hướng dẫn xử lý.
 
@@ -29,7 +29,7 @@ hành để kiểm tra file tải về.
 - **Quét bệnh AI:** chụp hoặc chọn ảnh, xem trước, kiểm tra độ sáng và độ rõ. Người dùng xác nhận đối tượng là cây đậu phộng trước khi phân tích. Kết quả đủ tin cậy có khung vùng nghi bệnh, độ tin cậy, triệu chứng, tác nhân và hướng xử lý. Ảnh không có phát hiện đủ tin cậy nhận kết quả **Không xác định**.
 - **Cẩm nang ngoại tuyến:** bài viết có ảnh từ tài liệu cung cấp, tìm kiếm không dấu. Chủ đề gồm gieo trồng, 5 giai đoạn chăm sóc, phân bón, tưới tiết kiệm, IPM, thu hoạch và hỏi đáp. Tra cứu 8 nhóm bệnh, gồm lở cổ rễ/chết cây con và héo xanh vi khuẩn.
 - **Nhật ký vườn:** nhiều hồ sơ thửa ruộng. Tự lưu ảnh và kết quả vào vườn đang theo dõi. Lượt quét cũ hoặc chưa chọn vườn có thể gán lại. Có ghi chép chăm sóc, tìm kiếm và so sánh hai ảnh.
-- **Trợ lý cây lạc:** trả lời ngoại tuyến bằng nội dung cẩm nang và ngữ cảnh vườn đang chọn. Hỏi bằng ảnh dùng luồng quét trên máy.
+- **Trợ lý cây đậu phộng:** trả lời ngoại tuyến bằng nội dung cẩm nang và ngữ cảnh vườn đang chọn. Hỏi bằng ảnh dùng luồng quét trên máy.
 - **Tiện ích:** góc chăm sóc hôm nay, lịch mùa vụ, thư viện ảnh, thống kê và lịch nhắc trong app. Mục diễn đàn mở cổng Khuyến nông Quốc gia. Dự báo 3 ngày từ [Open-Meteo](https://open-meteo.com/en/docs) cần mạng và địa điểm do người dùng chọn.
 
 ## Cấu trúc

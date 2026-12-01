@@ -79,7 +79,7 @@ class _HandbookScreenState extends State<HandbookScreen> {
             Card(
               child: ListTile(
                 leading: const Icon(Icons.health_and_safety_outlined),
-                title: const Text('Bệnh hại cây lạc'),
+                title: const Text('Bệnh hại cây đậu phộng'),
                 subtitle: Text('${kDiseases.length} nhóm bệnh để tra cứu'),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => Navigator.of(context).push(

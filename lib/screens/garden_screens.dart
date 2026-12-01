@@ -114,7 +114,7 @@ class _GardenProfileFormState extends State<GardenProfileForm> {
               controller: _variety,
               decoration: const InputDecoration(
                 labelText: 'Giống đậu phộng',
-                hintText: 'Ví dụ L14, LDH09, lạc sẻ',
+                hintText: 'Ví dụ L14, LDH09, đậu phộng sẻ',
               ),
               validator: requiredText,
             ),

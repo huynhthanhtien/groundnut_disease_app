@@ -277,9 +277,9 @@ jobs:
           CODE: ${{ steps.version.outputs.code }}
         run: |
           cat > dist/install-notes.tpl.md <<'EOF'
-          ## Bệnh Lạc v@NAME@ (build @CODE@)
+          ## Bệnh Đậu Phộng v@NAME@ (build @CODE@)
 
-          Ứng dụng nhận diện bệnh cây lạc, chạy hoàn toàn offline trên Android.
+          Ứng dụng nhận diện bệnh cây đậu phộng, chạy hoàn toàn offline trên Android.
 
           ### Chọn file để tải
 
@@ -319,7 +319,12 @@ jobs:
 
           sed -i "s/^version: .*/version: ${VERSION_NAME}+${VERSION_CODE}/" pubspec.yaml
           git add pubspec.yaml
-          git commit -m "chore(release): v${VERSION_NAME}+${VERSION_CODE} [skip release]"
+          # pubspec có thể đã được sửa tay đúng phiên bản này: khi đó chỉ cần tạo tag.
+          if git diff --cached --quiet; then
+            echo "pubspec.yaml đã ở v${VERSION_NAME}+${VERSION_CODE}, không cần commit."
+          else
+            git commit -m "chore(release): v${VERSION_NAME}+${VERSION_CODE} [skip release]"
+          fi
 
           # Push có thể bị từ chối nếu ai đó vừa push thêm; rebase rồi thử lại.
           for attempt in 1 2 3; do
@@ -339,7 +344,7 @@ jobs:
             echo "::error::Tag $TAG đã tồn tại, dừng lại để không ghi đè bản phát hành cũ."
             exit 1
           fi
-          git tag -a "$TAG" -m "Bệnh Lạc v$VERSION_NAME"
+          git tag -a "$TAG" -m "Bệnh Đậu Phộng v$VERSION_NAME"
           git push origin "$TAG"
           echo "Đã tăng phiên bản lên v$VERSION_NAME (build $VERSION_CODE) và tạo tag $TAG."
 
@@ -371,7 +376,7 @@ jobs:
           PRERELEASE: ${{ needs.build.outputs.prerelease }}
         run: |
           set -euo pipefail
-          TITLE="Bệnh Lạc v$VERSION_NAME"
+          TITLE="Bệnh Đậu Phộng v$VERSION_NAME"
 
           if gh api "repos/$GH_REPO/releases/tags/$TAG" >/dev/null 2>&1; then
             echo "Release $TAG đã tồn tại — cập nhật file đính kèm."

@@ -19,7 +19,7 @@ class GroundnutDiseaseApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Nhận diện bệnh cây lạc',
+      title: 'Nhận diện bệnh cây đậu phộng',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         useMaterial3: true,

@@ -3,9 +3,15 @@
 ///
 /// This is general agronomy guidance drafted for review — it is not a
 /// substitute for a local plant-protection / extension officer, and the UI
-/// always pairs it with that disclaimer. Pesticides are listed by *active
-/// ingredient* only; users must pick a registered product from Vietnam's
-/// current "Danh mục thuốc BVTV được phép sử dụng" and follow its label.
+/// always pairs it with that disclaimer. The drafted [DiseaseInfo.activeIngredients]
+/// list *active ingredients* only; users must pick a registered product from
+/// Vietnam's current "Danh mục thuốc BVTV được phép sử dụng" and follow its label.
+///
+/// [DiseaseInfo.treatment] is different: it is copied from the "Cách điều trị"
+/// column of docs/DS BỆNH CÂY ĐẬU PHỘNG.docx (including product names) and is
+/// shown whether or not the drafted content has been reviewed. Carbendazim is
+/// left out on purpose: Quyết định 03/QĐ-BNN-BVTV (03/01/2017) removed it from
+/// the permitted list. Do not add it back.
 library;
 
 /// Flip to true once an agronomist has reviewed every entry below. While
@@ -13,7 +19,7 @@ library;
 const bool kContentReviewed = false;
 
 /// Shown as "Cập nhật nội dung" on detail screens.
-const String kContentUpdated = '26/11/2026';
+const String kContentUpdated = '30/11/2026';
 
 enum PlantPart { leaf, pod, stem }
 
@@ -37,6 +43,17 @@ class AdviceStep {
   const AdviceStep(this.title, this.body);
 }
 
+class Treatment {
+  /// What to do with the products, e.g. spray or drench.
+  final String method;
+  final List<String> products;
+
+  /// Limit on what the products can do, shown before the list.
+  final String? caution;
+
+  const Treatment({required this.method, required this.products, this.caution});
+}
+
 class DiseaseInfo {
   /// Model class name or a stable id for a reference-only disease.
   final String label;
@@ -52,6 +69,7 @@ class DiseaseInfo {
 
   /// What to do now, in order.
   final List<AdviceStep> steps;
+  final Treatment treatment;
   final List<String> activeIngredients;
   final List<String> prevention;
   final List<String> callExpertWhen;
@@ -71,6 +89,7 @@ class DiseaseInfo {
     required this.conditions,
     required this.confusedWith,
     required this.steps,
+    required this.treatment,
     required this.activeIngredients,
     required this.prevention,
     required this.callExpertWhen,
@@ -86,6 +105,13 @@ const String kPesticideNote =
     'đọc kỹ nhãn, dùng đúng liều, đúng thời gian cách ly trước thu hoạch và mang đồ bảo hộ khi phun. '
     'Luân phiên các nhóm hoạt chất khác nhau để nấm không kháng thuốc.';
 
+/// Shown under every [Treatment].
+const String kTreatmentNote =
+    'Đây là các lựa chọn tham khảo, không pha chung tất cả. Hỏi cán bộ BVTV để chọn sản phẩm còn được đăng ký cho cây đậu phộng. '
+    'Đọc kỹ nhãn, dùng đúng liều, đúng thời gian cách ly trước thu hoạch và mang đồ bảo hộ khi phun.';
+
+const String kTreatmentSource = 'Nguồn: Danh sách các bệnh thường gặp trên cây đậu phộng, cột “Cách điều trị”.';
+
 const List<DiseaseInfo> kDiseases = [
   DiseaseInfo(
     label: 'Early and Late leaf spot',
@@ -94,7 +120,7 @@ const List<DiseaseInfo> kDiseases = [
     scientificName: 'Passalora arachidicola, Nothopassalora personata',
     part: PlantPart.leaf,
     summary:
-        'Hai bệnh nấm phổ biến nhất trên lạc. Lá bị đốm nâu đen, rụng sớm, có thể làm giảm năng suất rõ rệt nếu không xử lý.',
+        'Hai bệnh nấm phổ biến nhất trên đậu phộng. Lá bị đốm nâu đen, rụng sớm, có thể làm giảm năng suất rõ rệt nếu không xử lý.',
     symptoms: [
       'Đốm sớm: đốm tròn màu nâu đến nâu đỏ, đường kính khoảng 1–10 mm, thường có quầng vàng rõ quanh đốm; mặt dưới lá màu nhạt hơn mặt trên.',
       'Đốm muộn: đốm nhỏ hơn, tròn đều, màu nâu sẫm đến đen ở cả hai mặt lá; mặt dưới có nhiều chấm đen nhỏ (ổ bào tử); quầng vàng mờ hoặc không có.',
@@ -104,8 +130,8 @@ const List<DiseaseInfo> kDiseases = [
     conditions: [
       'Ẩm độ cao, mưa nhiều, sương đêm kéo dài; nhiệt độ khoảng 25–30 °C.',
       'Đốm sớm hay xuất hiện từ khoảng 30–50 ngày sau gieo; đốm muộn thường xuất hiện muộn hơn, từ giai đoạn ra hoa – làm quả.',
-      'Nguồn bệnh tồn tại trên tàn dư cây lạc vụ trước và lạc mọc tự nhiên ngoài ruộng.',
-      'Trồng lạc liên tục, trồng quá dày làm tán lá bí, ẩm.',
+      'Nguồn bệnh tồn tại trên tàn dư cây đậu phộng vụ trước và đậu phộng mọc tự nhiên ngoài ruộng.',
+      'Trồng đậu phộng liên tục, trồng quá dày làm tán lá bí, ẩm.',
     ],
     confusedWith: [
       'Gỉ sắt: có mụn nhỏ màu cam/nâu đỏ nổi lên ở mặt dưới lá, quệt tay thấy bột màu gỉ — đốm lá thì không có bột.',
@@ -121,6 +147,10 @@ const List<DiseaseInfo> kDiseases = [
       AdviceStep('Theo dõi diễn biến',
           'Chụp lại cùng vị trí khi thăm ruộng. Nếu đốm mới xuất hiện nhiều, nhờ cán bộ BVTV kiểm tra lại nguyên nhân.'),
     ],
+    treatment: Treatment(
+      method: 'Phun thuốc trừ nấm.',
+      products: ['Thuốc trừ nấm gốc Đồng', 'Mancozeb', 'Difenoconazole', 'Hexaconazole', 'Nevo 330EC', 'Tilt Super 300EC', 'Antracol 75WP', 'Ridomil Gold 68WG'],
+    ),
     activeIngredients: [
       'Nhóm bảo vệ (phun phòng / khi chớm bệnh): chlorothalonil, mancozeb',
       'Nhóm triazole (lưu dẫn): hexaconazole, tebuconazole, difenoconazole, propiconazole',
@@ -128,7 +158,7 @@ const List<DiseaseInfo> kDiseases = [
     ],
     prevention: [
       'Luân canh 2–3 năm với lúa, ngô hoặc cây không phải họ đậu.',
-      'Thu gom, cày vùi sâu hoặc tiêu hủy tàn dư cây lạc sau thu hoạch; nhổ lạc mọc tự nhiên.',
+      'Thu gom, cày vùi sâu hoặc tiêu hủy tàn dư cây đậu phộng sau thu hoạch; nhổ đậu phộng mọc tự nhiên.',
       'Dùng giống có khả năng chống chịu bệnh lá được khuyến cáo tại địa phương.',
       'Gieo đúng mật độ, lên luống thoát nước, không để ruộng quá rậm.',
       'Bón phân cân đối, đủ lân và kali, bổ sung vôi; không bón thừa đạm.',
@@ -156,7 +186,7 @@ const List<DiseaseInfo> kDiseases = [
     conditions: [
       'Ẩm độ không khí cao (trên khoảng 85%), mưa phùn, sương nhiều; nhiệt độ khoảng 20–28 °C.',
       'Bào tử phát tán xa theo gió và nước mưa, bệnh có thể lan cả cánh đồng trong vài tuần.',
-      'Lạc mọc tự nhiên giữa hai vụ là nơi giữ nguồn bệnh.',
+      'Đậu phộng mọc tự nhiên giữa hai vụ là nơi giữ nguồn bệnh.',
     ],
     confusedWith: [
       'Đốm lá: đốm nâu đen phẳng, không có bột màu cam khi quệt tay.',
@@ -168,10 +198,14 @@ const List<DiseaseInfo> kDiseases = [
       AdviceStep('Theo dõi mức lan',
           'Kiểm tra thêm cây ở các luống bên cạnh. Hỏi cán bộ BVTV nếu mụn gỉ tăng nhanh hoặc xuất hiện ở nhiều vị trí.'),
       AdviceStep('Báo cho ruộng bên cạnh',
-          'Bào tử bay theo gió, nên báo cho các hộ trồng lạc xung quanh để cùng kiểm tra và xử lý.'),
+          'Bào tử bay theo gió, nên báo cho các hộ trồng đậu phộng xung quanh để cùng kiểm tra và xử lý.'),
       AdviceStep('Thu gom tàn dư',
-          'Sau thu hoạch, gom và tiêu hủy thân lá bệnh; không để lạc mọc tự nhiên trên ruộng.'),
+          'Sau thu hoạch, gom và tiêu hủy thân lá bệnh; không để đậu phộng mọc tự nhiên trên ruộng.'),
     ],
+    treatment: Treatment(
+      method: 'Phun thuốc trừ nấm.',
+      products: ['Hexaconazole', 'Tebuconazole', 'Azoxystrobin', 'Zineb', 'Tilt Super', 'Antracol', 'Activo Super 648WP', 'Score 250EC', 'Nativo 750WG'],
+    ),
     activeIngredients: [
       'Nhóm triazole: hexaconazole, propiconazole, tebuconazole, difenoconazole',
       'Nhóm bảo vệ (phun phòng): mancozeb, chlorothalonil',
@@ -180,7 +214,7 @@ const List<DiseaseInfo> kDiseases = [
     prevention: [
       'Dùng giống chống chịu gỉ sắt được khuyến cáo tại địa phương.',
       'Gieo trồng tập trung, đúng thời vụ của vùng để tránh giai đoạn ẩm cao kéo dài.',
-      'Nhổ bỏ lạc mọc tự nhiên giữa hai vụ.',
+      'Nhổ bỏ đậu phộng mọc tự nhiên giữa hai vụ.',
       'Luân canh với cây khác họ; bón cân đối, không thừa đạm.',
     ],
     callExpertWhen: [
@@ -206,7 +240,7 @@ const List<DiseaseInfo> kDiseases = [
     conditions: [
       'Hạt giống chất lượng kém, vỏ lụa bị trầy xước hoặc đã nhiễm mốc từ khi bảo quản.',
       'Đất nóng, xen kẽ khô – ẩm; gieo quá sâu làm cây mọc chậm.',
-      'Đất có nhiều tàn dư hữu cơ chưa hoai mục; trồng lạc liên tục nhiều vụ.',
+      'Đất có nhiều tàn dư hữu cơ chưa hoai mục; trồng đậu phộng liên tục nhiều vụ.',
     ],
     confusedWith: [
       'Héo xanh vi khuẩn: cây có thể héo nhanh dù lá còn xanh, bó mạch ở gốc chuyển nâu và thường không có lớp mốc đen.',
@@ -222,8 +256,12 @@ const List<DiseaseInfo> kDiseases = [
       AdviceStep('Gieo dặm',
           'Nếu mất khoảng nhiều, gieo dặm bằng hạt đã được xử lý trước để đảm bảo mật độ.'),
     ],
+    treatment: Treatment(
+      method: 'Nhổ bỏ cây bệnh, sau đó tưới gốc bằng thuốc.',
+      products: ['Hexin 5SC', 'Monceren 250EC', 'Rovral 750WG', 'Simolex 720WP', 'Curzate M8 72WP', 'Ridomil Gold 68WG', 'Validacin', 'Hymexazol'],
+    ),
     activeIngredients: [
-      'Xử lý hạt giống trước khi gieo: thuốc xử lý hạt có đăng ký cho lạc (theo khuyến cáo địa phương)',
+      'Xử lý hạt giống trước khi gieo: thuốc xử lý hạt có đăng ký cho đậu phộng (theo khuyến cáo địa phương)',
       'Sinh học: chế phẩm Trichoderma spp. trộn phân chuồng hoai bón lót hoặc tưới gốc',
       'Tưới gốc khi bệnh lan: hỏi cán bộ BVTV về hoạt chất phù hợp đang được phép sử dụng',
     ],
@@ -247,7 +285,7 @@ const List<DiseaseInfo> kDiseases = [
     summary:
         'Nấm mốc đen phát triển trên vỏ quả và hạt, thường do quả bị ẩm khi còn trong đất, khi phơi hoặc khi bảo quản.',
     warning:
-        'Hạt lạc bị mốc (nhất là mốc màu vàng xanh) có thể chứa độc tố aflatoxin gây hại gan và gây ung thư, rang nấu cũng không hết độc. '
+        'Hạt đậu phộng bị mốc (nhất là mốc màu vàng xanh) có thể chứa độc tố aflatoxin gây hại gan và gây ung thư, rang nấu cũng không hết độc. '
         'KHÔNG ăn, KHÔNG ép dầu, KHÔNG bán và KHÔNG cho gia súc, gia cầm ăn hạt bị mốc.',
     symptoms: [
       'Vỏ quả có lớp mốc bột màu đen, có thể kèm vết thâm.',
@@ -266,7 +304,7 @@ const List<DiseaseInfo> kDiseases = [
     ],
     steps: [
       AdviceStep('Tách riêng quả bị mốc',
-          'Nhặt riêng toàn bộ quả mốc, quả nứt, quả lép ra khỏi lô lạc; không để lẫn với quả lành.'),
+          'Nhặt riêng toàn bộ quả mốc, quả nứt, quả lép ra khỏi lô đậu phộng; không để lẫn với quả lành.'),
       AdviceStep('Tiêu hủy quả mốc',
           'Đốt hoặc chôn sâu quả bị mốc. Không dùng làm thức ăn chăn nuôi, không ép dầu.'),
       AdviceStep('Phơi khô nhanh phần còn lại',
@@ -274,6 +312,11 @@ const List<DiseaseInfo> kDiseases = [
       AdviceStep('Bảo quản khô thoáng',
           'Đựng trong bao sạch, kín, kê cao cách nền và tường; kiểm tra định kỳ, phơi lại nếu thấy ẩm.'),
     ],
+    treatment: Treatment(
+      method: 'Xử lý hạt giống bằng thuốc sát khuẩn / trừ nấm trước khi gieo vụ sau.',
+      caution: 'Không có thuốc chữa quả hoặc hạt đã mốc. Thuốc dưới đây chỉ dùng cho hạt giống; hạt đã xử lý thuốc không được ăn.',
+      products: ['Thiram'],
+    ),
     activeIngredients: [
       'Không có thuốc chữa cho quả/hạt đã bị mốc — biện pháp chính là loại bỏ và phơi sấy đúng cách.',
       'Ngoài đồng: có thể dùng chế phẩm Trichoderma bón vào đất để giảm nguồn nấm cho vụ sau.',
@@ -296,7 +339,7 @@ const List<DiseaseInfo> kDiseases = [
     scientificName: 'Fusarium spp., Rhizoctonia solani, Pythium spp. (thường do nhiều loại nấm đất)',
     part: PlantPart.pod,
     summary:
-        'Quả lạc bị thối vỏ, có vết nâu sẫm và hạt bị hỏng ngay khi còn trong đất. Thường gặp ở đất ẩm, thiếu canxi.',
+        'Quả đậu phộng bị thối vỏ, có vết nâu sẫm và hạt bị hỏng ngay khi còn trong đất. Thường gặp ở đất ẩm, thiếu canxi.',
     warning: 'Hạt từ quả thối có thể nhiễm nấm mốc — không ăn và không làm giống.',
     symptoms: [
       'Vỏ quả có vết nâu đến nâu đen, lúc đầu là chấm nhỏ rồi lan rộng.',
@@ -307,7 +350,7 @@ const List<DiseaseInfo> kDiseases = [
       'Đất úng nước, thoát nước kém, đất nặng, đất chua.',
       'Thiếu canxi trong giai đoạn đâm tia, làm quả.',
       'Quả bị tổn thương do côn trùng đất, tuyến trùng hoặc khi xới xáo.',
-      'Trồng lạc liên tục nhiều vụ.',
+      'Trồng đậu phộng liên tục nhiều vụ.',
     ],
     confusedWith: [
       'Mốc đen quả: có lớp bột mốc màu đen rõ trên vỏ.',
@@ -323,6 +366,10 @@ const List<DiseaseInfo> kDiseases = [
       AdviceStep('Phân loại khi thu hoạch',
           'Loại bỏ quả thối, quả đổi màu; phơi khô nhanh phần quả lành.'),
     ],
+    treatment: Treatment(
+      method: 'Tưới gốc hoặc phun thuốc trừ nấm đất.',
+      products: ['Metalaxyl', 'Ridomil Gold', 'Chế phẩm sinh học Trichoderma'],
+    ),
     activeIngredients: [
       'Sinh học: chế phẩm Trichoderma bón vào đất cùng phân chuồng hoai',
       'Hóa học: hỏi cán bộ BVTV về thuốc trừ nấm đất phù hợp, vì bệnh do nhiều loại nấm khác nhau gây ra',
@@ -330,7 +377,7 @@ const List<DiseaseInfo> kDiseases = [
     prevention: [
       'Bón vôi khi làm đất (đất chua) và bón thạch cao hoặc vôi giai đoạn ra hoa – đâm tia để cung cấp canxi cho quả.',
       'Lên luống cao, có rãnh thoát nước tốt.',
-      'Luân canh với lúa, ngô; không trồng lạc hoặc cây họ đậu liên tục.',
+      'Luân canh với lúa, ngô; không trồng đậu phộng hoặc cây họ đậu liên tục.',
       'Hạn chế xới xáo làm tổn thương quả ở giai đoạn làm quả; phòng trừ côn trùng đất.',
     ],
     callExpertWhen: [
@@ -367,6 +414,10 @@ const List<DiseaseInfo> kDiseases = [
       AdviceStep('Hỏi ý kiến chuyên gia trước khi phun',
           'Vì chưa rõ bệnh, nên mang mẫu lá hoặc ảnh tới trạm khuyến nông/BVTV trước khi quyết định phun thuốc.'),
     ],
+    treatment: Treatment(
+      method: 'Phun thuốc trừ nấm phổ rộng để khoanh vùng vết bệnh.',
+      products: ['Chlorothalonil', 'Mancozeb'],
+    ),
     activeIngredients: [
       'Chưa nên phun khi chưa rõ bệnh. Nếu được khuyến cáo phun, thuốc trừ nấm phổ rộng nhóm bảo vệ như mancozeb thường được dùng để phòng.',
     ],
@@ -400,6 +451,10 @@ const List<DiseaseInfo> kDiseases = [
       AdviceStep('Kiểm tra cây non', 'Quan sát cổ rễ và xem bệnh tập trung ở chỗ trũng hay lan dọc hàng gieo.'),
       AdviceStep('Khơi rãnh thoát nước', 'Giảm tưới khi đất còn ướt, thu gom cây bệnh và tránh chuyển đất từ ổ bệnh sang luống khỏe.'),
     ],
+    treatment: Treatment(
+      method: 'Phun tưới xử lý bằng thuốc trừ nấm.',
+      products: ['Monceren', 'Mataxyl', 'Validacin 5L'],
+    ),
     activeIngredients: [],
     prevention: ['Lên luống thoát nước, gieo hạt khỏe ở độ sâu phù hợp và luân canh theo khuyến cáo địa phương.'],
     callExpertWhen: ['Nhiều cây đổ gục, ổ bệnh tiếp tục mở rộng hoặc cây trồng dặm vẫn chết.'],
@@ -425,6 +480,10 @@ const List<DiseaseInfo> kDiseases = [
       AdviceStep('Đánh dấu cây héo', 'Ghi lại vị trí, chụp cả cây và vùng gốc để cán bộ khuyến nông kiểm tra.'),
       AdviceStep('Hạn chế lây sang luống khỏe', 'Khơi thoát nước, vệ sinh dụng cụ sau khi làm ở ổ bệnh và xử lý cây bệnh theo hướng dẫn địa phương.'),
     ],
+    treatment: Treatment(
+      method: 'Nhổ bỏ cây bệnh, tiêu hủy và rải vôi bột xử lý ổ bệnh. Sau đó phun hoặc tưới thuốc.',
+      products: ['Kasumin 2SL', 'Kasuran 47WP', 'Starner 20WP', 'Totan', 'Nanowall 300WP'],
+    ),
     activeIngredients: [],
     prevention: ['Luân canh với cây phù hợp như lúa nước theo điều kiện ruộng. Dùng giống khỏe và giữ rãnh thông thoáng.'],
     callExpertWhen: ['Cây héo nhanh thành ổ hoặc hiện tượng lặp lại trên cùng thửa ruộng.'],

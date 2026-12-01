@@ -45,7 +45,7 @@ class HomeScreen extends StatelessWidget {
     final store = GardenStore.instance;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Bệnh Lạc'),
+        title: const Text('Bệnh Đậu Phộng'),
         leading: const Icon(Icons.eco_outlined, color: AppColors.primaryDark),
       ),
       body: ListenableBuilder(
@@ -144,7 +144,7 @@ class HomeScreen extends StatelessWidget {
                   ActionChip(
                     onPressed: () => onSelect(AppTab.assistant),
                     avatar: const Icon(Icons.chat_outlined),
-                    label: const Text('Trợ lý cây lạc'),
+                    label: const Text('Trợ lý cây đậu phộng'),
                   ),
                 ],
               ),

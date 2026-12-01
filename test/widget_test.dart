@@ -13,7 +13,7 @@ void main() {
     // (onboarding not done) and stay in memory.
     await tester.pumpWidget(const GroundnutDiseaseApp());
 
-    expect(find.text('Nhận diện bệnh cây lạc'), findsOneWidget);
+    expect(find.text('Nhận diện bệnh cây đậu phộng'), findsOneWidget);
     await tester.tap(find.text('Tôi đã hiểu, bắt đầu'));
     await tester.pump();
 
@@ -23,9 +23,9 @@ void main() {
 
     await tester.tap(find.text('Cẩm nang'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Bệnh hại cây lạc'));
+    await tester.tap(find.text('Bệnh hại cây đậu phộng'));
     await tester.pumpAndSettle();
-    expect(find.text('Bệnh hại cây lạc'), findsOneWidget);
+    expect(find.text('Bệnh hại cây đậu phộng'), findsOneWidget);
     expect(find.text('Bệnh gỉ sắt'), findsOneWidget);
     expect(kDiseases.where((d) => !d.modelSupported).map((d) => d.label), [
       'damping-off',

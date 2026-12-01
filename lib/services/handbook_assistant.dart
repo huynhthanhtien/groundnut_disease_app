@@ -89,7 +89,9 @@ HandbookAnswer answerFromHandbook(
   }
   if (_has(query, 'benh nay')) disease ??= previousDisease;
   if (disease != null) {
-    final prevention = _has(query, 'phong') || _has(query, 'han che');
+    // "đậu phộng" folds to "dau phong"; don't read it as "phòng".
+    final intent = query.replaceAll('dau phong', ' ');
+    final prevention = _has(intent, 'phong') || _has(intent, 'han che');
     final action = prevention
         ? disease.prevention.take(2).join(' ')
         : disease.steps.first.body;

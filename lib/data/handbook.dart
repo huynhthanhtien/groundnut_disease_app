@@ -1,13 +1,13 @@
 import 'disease_info.dart';
 
 const cultivationSource =
-    'Trung tâm Dịch vụ Nông nghiệp Tây Sơn, Hướng dẫn trồng thâm canh lạc tưới tiết kiệm nước (QĐ 94/QĐ-SNN, 04/03/2024).';
+    'Trung tâm Dịch vụ Nông nghiệp Tây Sơn, Hướng dẫn trồng thâm canh đậu phộng tưới tiết kiệm nước (QĐ 94/QĐ-SNN, 04/03/2024).';
 const trainingSource =
-    'Trung tâm Dịch vụ Nông nghiệp Tây Sơn, Tài liệu tập huấn trồng lạc trên đất chuyển đổi.';
+    'Trung tâm Dịch vụ Nông nghiệp Tây Sơn, Tài liệu tập huấn trồng đậu phộng trên đất chuyển đổi.';
 const handbookUpdated = '26/11/2026';
 
 enum GuideTopic {
-  basics('Tìm hiểu cây lạc'),
+  basics('Tìm hiểu cây đậu phộng'),
   sowing('Gieo trồng'),
   stages('Theo giai đoạn'),
   water('Dinh dưỡng & tưới'),
@@ -77,7 +77,7 @@ enum GrowthStage {
 const seasonalWindows = [
   AdviceStep(
     'Đông Xuân',
-    'Gieo từ tháng 12 đến tháng 1 năm sau theo quy trình áp dụng tại Bình Định.',
+    'Gieo từ tháng 12 đến tháng 1 năm sau theo quy trình áp dụng tại Gia Lai.',
   ),
   AdviceStep(
     'Hè Thu',
@@ -93,15 +93,15 @@ const handbook = [
   GuideArticle('plant', GuideTopic.basics, 'Hiểu cây đậu phộng', 'plant', [
     AdviceStep(
       'Thân, lá, hoa và quả',
-      'Lạc là cây họ đậu. Lá kép thường có bốn lá chét, hoa màu vàng. Sau khi hoa thụ phấn, tia đâm xuống đất để quả phát triển. Rễ có thể mang nốt sần cố định đạm.',
+      'Đậu phộng là cây họ đậu. Lá kép thường có bốn lá chét, hoa màu vàng. Sau khi hoa thụ phấn, tia đâm xuống đất để quả phát triển. Rễ có thể mang nốt sần cố định đạm.',
     ),
     AdviceStep(
       'Điều kiện sinh trưởng',
-      'Lạc ưa ấm, nhiều ánh sáng và đủ ẩm. Chọn đất nhẹ, tơi và thoát nước, pH tham khảo 5,7–6,5. Đất bí hoặc đọng nước dễ làm hỏng rễ và quả.',
+      'Đậu phộng ưa ấm, nhiều ánh sáng và đủ ẩm. Chọn đất nhẹ, tơi và thoát nước, pH tham khảo 5,7–6,5. Đất bí hoặc đọng nước dễ làm hỏng rễ và quả.',
     ),
     AdviceStep(
       'Chọn giống',
-      'Tài liệu Tây Sơn nêu lạc sẻ, LDH09, LDH01, TB25, L14 và HL25. Chọn giống theo thời vụ, đất và mục tiêu sản xuất. Lạc được dùng làm thực phẩm, ép dầu và làm giống.',
+      'Tài liệu Tây Sơn nêu đậu phộng sẻ, LDH09, LDH01, TB25, L14 và HL25. Chọn giống theo thời vụ, đất và mục tiêu sản xuất. Đậu phộng được dùng làm thực phẩm, ép dầu và làm giống.',
     ),
   ], source: trainingSource),
   GuideArticle(
@@ -120,7 +120,7 @@ const handbook = [
       ),
       AdviceStep(
         'Gieo hạt',
-        'Gieo 25 × 12 cm, 1 cây/hốc (khoảng 33 cây/m²) hoặc 25 × 20 cm, 2 cây/hốc (40 cây/m²). Lấp đất 2–3 cm. Lượng giống tham khảo 200–220 kg lạc vỏ/ha với giống hạt nhỏ, 200–240 kg/ha với giống hạt lớn.',
+        'Gieo 25 × 12 cm, 1 cây/hốc (khoảng 33 cây/m²) hoặc 25 × 20 cm, 2 cây/hốc (40 cây/m²). Lấp đất 2–3 cm. Lượng giống tham khảo 200–220 kg đậu phộng vỏ/ha với giống hạt nhỏ, 200–240 kg/ha với giống hạt lớn.',
       ),
       AdviceStep(
         'Sau khi gieo',
@@ -297,7 +297,7 @@ const handbook = [
       ),
       AdviceStep(
         'Khi cần xử lý',
-        'Xác định đúng đối tượng và mức độ trước khi xử lý. Hỏi cán bộ BVTV về sản phẩm được phép dùng cho lạc và đối tượng cụ thể, rồi làm theo nhãn.',
+        'Xác định đúng đối tượng và mức độ trước khi xử lý. Hỏi cán bộ BVTV về sản phẩm được phép dùng cho đậu phộng và đối tượng cụ thể, rồi làm theo nhãn.',
       ),
     ],
     source: trainingSource,
@@ -361,7 +361,7 @@ const handbook = [
       ),
       AdviceStep(
         'Phơi hoặc sấy',
-        'Trải lớp mỏng trên bạt hoặc nong sạch, đảo đều và che khi mưa. Phơi lạc giống trên nong nia, tránh sân xi măng nóng. Dùng thiết bị đo độ ẩm nếu có và chọn mức phù hợp với mục đích bảo quản.',
+        'Trải lớp mỏng trên bạt hoặc nong sạch, đảo đều và che khi mưa. Phơi đậu phộng giống trên nong nia, tránh sân xi măng nóng. Dùng thiết bị đo độ ẩm nếu có và chọn mức phù hợp với mục đích bảo quản.',
       ),
       AdviceStep(
         'Bảo quản',
@@ -372,7 +372,7 @@ const handbook = [
   GuideArticle(
     'faq',
     GuideTopic.questions,
-    'Hỏi đáp thường gặp khi trồng lạc',
+    'Hỏi đáp thường gặp khi trồng đậu phộng',
     'field',
     [
       AdviceStep(
@@ -380,7 +380,7 @@ const handbook = [
         'Kiểm tra độ ẩm đất, rễ, mật độ, sâu hại và chế độ dinh dưỡng. Nếu vàng thành đám hoặc cây héo nhanh, chụp cả lá và gốc để nhờ kiểm tra.',
       ),
       AdviceStep(
-        'Khi nào lạc bắt đầu ra hoa?',
+        'Khi nào đậu phộng bắt đầu ra hoa?',
         'Theo dõi hoa vàng ở nách lá. Thời điểm thay đổi theo giống và thời tiết, nên dựa vào biểu hiện ngoài ruộng để chuyển chế độ chăm sóc.',
       ),
       AdviceStep(

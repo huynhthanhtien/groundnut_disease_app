@@ -208,7 +208,7 @@ class _ResultScreenState extends State<ResultScreen> {
 
   String _shareText() {
     final Detection? primary = _analysis.primary;
-    final StringBuffer sb = StringBuffer('Kết quả quét bệnh cây lạc');
+    final StringBuffer sb = StringBuffer('Kết quả quét bệnh cây đậu phộng');
     final DateTime when = _saved?.savedAt ?? DateTime.now();
     sb.write(' (${when.day}/${when.month}/${when.year})');
     if (_saved != null && _saved!.note.isNotEmpty) sb.write(' — ${_saved!.note}');

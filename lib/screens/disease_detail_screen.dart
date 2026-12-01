@@ -8,7 +8,7 @@ import '../widgets/extension_contact.dart';
 import '../widgets/handbook_photo.dart';
 
 /// Full reference page for one disease: what to do now, how to recognise
-/// it, reference active ingredients, prevention and when to call an expert.
+/// it, treatment products, prevention and when to call an expert.
 /// Reached from a scan result ("Xem cách xử lý") or the disease library.
 class DiseaseDetailScreen extends StatelessWidget {
   final DiseaseInfo info;
@@ -57,6 +57,23 @@ class DiseaseDetailScreen extends StatelessWidget {
             ],
             const _Section('Cần làm ngay'),
             for (int i = 0; i < info.steps.length; i++) _StepCard(index: i + 1, step: info.steps[i]),
+            const _Section('Thuốc điều trị'),
+            if (info.treatment.caution != null) ...[
+              NoteCard(
+                title: 'Chỉ dùng cho hạt giống',
+                body: info.treatment.caution!,
+                icon: Icons.warning_amber_rounded,
+                severe: true,
+              ),
+              const SizedBox(height: 12),
+            ],
+            Text(info.treatment.method, style: const TextStyle(fontSize: 15, height: 1.55, fontWeight: FontWeight.w600)),
+            const SizedBox(height: 8),
+            BulletList(info.treatment.products),
+            const SizedBox(height: 4),
+            Text(kTreatmentNote, style: TextStyle(fontSize: 13.5, height: 1.5, color: AppColors.inkAt(0.55))),
+            const SizedBox(height: 4),
+            Text(kTreatmentSource, style: TextStyle(fontSize: 12.5, height: 1.5, color: AppColors.inkAt(0.4))),
             const _Section('Nhận biết triệu chứng'),
             BulletList(info.symptoms),
             const _Section('Dễ nhầm với'),
@@ -69,8 +86,6 @@ class DiseaseDetailScreen extends StatelessWidget {
               const SizedBox(height: 4),
               Text(kPesticideNote, style: TextStyle(fontSize: 13.5, height: 1.5, color: AppColors.inkAt(0.55))),
             ],
-            const _Section('Khi cần dùng thuốc BVTV'),
-            const Text('Hỏi cán bộ BVTV về sản phẩm có đăng ký cho cây lạc và đối tượng cần xử lý. Dùng theo nhãn được duyệt.'),
             const _Section('Phòng ngừa cho vụ sau'),
             BulletList(info.prevention),
             const _Section('Khi nào cần gọi chuyên gia'),
