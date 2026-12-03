@@ -1,0 +1,19 @@
+# Hyperparameters for YOLOv8 mobile training
+lr0: 0.01          # initial learning rate
+lrf: 0.01          # final OneCycleLR learning rate (lr0 * lrf)
+momentum: 0.937    # SGD momentum/Adam beta1
+weight_decay: 0.0005 # optimizer weight decay 5e-4
+warmup_epochs: 3.0 # warmup epochs
+warmup_momentum: 0.8
+box: 7.5           # box loss gain
+cls: 0.5           # cls loss gain
+dfl: 1.5           # dfl loss gain
+hsv_h: 0.015       # image HSV-Hue augmentation
+hsv_s: 0.7         # image HSV-Saturation augmentation
+hsv_v: 0.4         # image HSV-Value augmentation
+degrees: 0.0       # image rotation (+/- deg)
+translate: 0.1     # image translation (+/- fraction)
+scale: 0.5         # image scale (+/- gain)
+fliplr: 0.5        # image flip left-right
+mosaic: 1.0        # image mosaic (probability)
+mixup: 0.0         # image mixup (probability)

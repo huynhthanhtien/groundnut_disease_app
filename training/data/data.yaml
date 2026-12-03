@@ -1,0 +1,14 @@
+path: /mnt/data/1_Projects/android_Computer-vision/data
+train: train/images
+val: valid/images
+test: test/images
+
+nc: 6
+names: ['Black Fungus Pod', 'Early and Late leaf spot', 'Fungus leaf', 'Rust-Leaf', 'black fungus-grondnut', 'brown Fungus Pod']
+
+roboflow:
+  workspace: object-detection-alebl
+  project: groundnut-disease-detection
+  version: 8
+  license: CC BY 4.0
+  url: https://universe.roboflow.com/object-detection-alebl/groundnut-disease-detection/dataset/8
